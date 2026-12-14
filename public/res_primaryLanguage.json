@@ -29,7 +29,7 @@
     {
       "company": "Claimable",
       "title": "Senior Software Engineer",
-      "years": "08/31/2024 - present",
+      "years": "08/2024 - present",
       "mainTech": [],
       "technologies": []
     },
@@ -41,11 +41,11 @@
         ""
       ],
       "technologies": [
-        "Typescript",
-        "NextJs",
+        "TypeScript",
+        "Next.js",
         "React",
         "AWS",
-        "MySql"
+        "MySQL"
       ]
     },
     {
@@ -56,8 +56,8 @@
         ""
       ],
       "technologies": [
-        "Typescript",
-        "NextJs",
+        "TypeScript",
+        "Next.js",
         "React",
         "GCP",
         "SQL"
@@ -73,7 +73,7 @@
       "technologies": [
         "Java",
         "HTML",
-        "Javascript",
+        "JavaScript",
         "Angular",
         "SQL"
       ]

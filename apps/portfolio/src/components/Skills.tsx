@@ -13,10 +13,11 @@ const categoryMap: Record<string, string> = {
   'TypeScript': 'Frontend',
   'JavaScript': 'Frontend',
   'React': 'Frontend',
-  'NextJs': 'Frontend',
+  'Next.js': 'Frontend',
   'Java': 'Backend',
-  'MySql': 'Backend',
+  'MySQL': 'Backend',
   'PostgreSQL': 'Backend',
+  'GraphQL': 'Backend',
   'AWS': 'Cloud',
   'GCP': 'Cloud'
 };
@@ -62,7 +63,7 @@ const Skills: React.FC<SkillsProps> = ({ sharedSkills, resumeBasicInfo }) => {
         </fieldset>
 
         <MotionConfig reducedMotion="user">
-          <motion.ul layout className="list-none p-0 flex flex-wrap gap-3 min-h-[100px]">
+          <motion.ul layout className="list-none p-0 flex flex-wrap content-start items-start gap-3 min-h-[100px]">
             <AnimatePresence mode="popLayout">
               {filteredSkills.map((skill) => (
                 <motion.li

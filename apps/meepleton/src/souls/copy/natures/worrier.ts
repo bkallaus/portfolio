@@ -90,16 +90,4 @@ export const worrier: NatureVoice = {
     titan: ['Mind the tents. Oh, he is minding the tents. Oh, bless him.'],
     dragon: ['I have been in that water. With my whole self.'],
   },
-  wishes: {
-    storm: ['Rain, please. Not too much. Not too little. I shall stop talking now.'],
-    bloom: ['What if there is one tree left, and I am the one who leans on it?'],
-    meteor: ['If you must drop something, could you shout first? Say, a day before?'],
-    champions: ['I do not want to be a bother, but there is a skeleton, and he has seen me.'],
-    titan: ['Could the titan visit, and could he visit from quite far away?'],
-    dragon: ['Is there a dragon? I would sleep better for knowing. No. No, I would not.'],
-  },
-  thanks: [
-    'Thank you. Are you sure? Was it a great deal of trouble? Thank you.',
-    'It went well. I keep going back to look at it. It is still going well.',
-  ],
 };

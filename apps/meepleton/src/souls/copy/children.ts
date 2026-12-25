@@ -65,9 +65,9 @@ export const CHILD = {
   ],
   raid: [
     'Can we keep one?',
-    'I know that one. He is a leg.',
-    'The bone men can have my peas.',
-    'I shouted at the skeleton, and it said sorry.',
+    'That one has a feather. I want to be on his side.',
+    'The other town can have my peas.',
+    'I shouted at a big one, and he said sorry.',
     'I would fight them, but it is nearly my bedtime.',
     'Where do they put the pie?',
   ],
@@ -153,18 +153,3 @@ export const CHILD_BEHOLDS: Record<MiracleKind, readonly string[]> = {
   titan: ['That rock has a face. I told you and told you.', 'Is he a baby mountain?'],
   dragon: ['I knew about the dragon. Nobody asked me.', 'It is not a bad one. It has nice ears.'],
 };
-
-export const CHILD_WISHES: Record<MiracleKind, readonly string[]> = {
-  storm: ['Please make it rain a lot. I have a boat. It is a shoe.', 'Could you do the big bang noise? I will hold on to somebody.'],
-  bloom: ['Please may I have a tree. I will feed it and walk it.', 'My climbing tree is a table now. Please send another one.'],
-  meteor: ['Please throw down a star. I will catch it in my hat. My hat is ready.', 'Please drop a big rock. Not on a person. On my peas.'],
-  champions: ['Please send the gold people. A skeleton has my ball.', 'Can a hero come to tea? I have a cup for him. It is an acorn.'],
-  titan: ['Please may the big rock man come out to play. I will be gentle.', "I want to sit on the titan's foot and be very high up."],
-  dragon: ['Please let me see the dragon. I told everyone it is called Susan.', 'Does the dragon have a mother? Could you show me them both?'],
-};
-
-export const CHILD_THANKS = [
-  'Thank you. You can have a turn with my stick.',
-  'You did it. I knew you would. I told the snail.',
-  'Thank you. I am doing a bow. This is the bow.',
-];

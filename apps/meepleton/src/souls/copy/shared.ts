@@ -85,12 +85,12 @@ export const SHARED = {
     'They call me elder now. It comes with a chair and no instructions.',
   ],
   raid: [
-    'The gate is green. The gate is never green for anything nice.',
+    'That is a great many helmets for a friendly visit.',
     'Hide the pies. No, the good pies. No, better than that.',
-    'They are only bones. We have bones as well, and also lunch.',
+    'They have axes. We have axes as well, and also lunch.',
     'Bar the door. Leave the window, I have washing out.',
-    'Skeletons again, and I have just swept.',
-    'They came through a hole in the world for a pie. I am nearly flattered.',
+    'Invaded again, and I have just swept.',
+    'They walked across the whole island for a pie. I am nearly flattered.',
   ],
   festival: [
     'The bunting is up. I wept. I blamed the onions.',

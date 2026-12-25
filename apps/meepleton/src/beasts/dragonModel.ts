@@ -1,14 +1,16 @@
 import type * as Three from 'three';
 import type { Realm } from '../realm.ts';
 import { growWings } from './dragonWing.ts';
-import { bodySpot, distanceShrink, type FlightPlan, girth, surge } from './flight.ts';
-import { crowd, inkOf, type Kit, loft, tint } from './kit.ts';
-import { mix, ramp, type Spot } from './track.ts';
+import { bodySpot, distanceShrink, girth, surge } from './flight.ts';
+import { crowd, type Kit, loft, tint } from './kit.ts';
+import { mix, ramp, type Spot, type Track } from './track.ts';
 
 export const BODY_LENGTH = 17;
 const SEGMENTS = 46;
 const LEGS = [{ u: 0.24, side: 1 }, { u: 0.24, side: -1 }, { u: 0.52, side: 1 }, { u: 0.52, side: -1 }];
 const WHISKER_BEADS = 11;
+
+export type Route = { track: Pick<Track, 'at' | 'headingAt' | 'upAt' | 'length'>; surface: number; hearth: number; sunk?: number };
 
 export type DragonPose = {
   head: number;
@@ -103,7 +105,7 @@ function buildTail(realm: Realm, gold: Three.Material, fin: Three.Material) {
   return tail;
 }
 
-export function buildDragon(realm: Realm, kit: Kit, plan: FlightPlan): Dragon {
+export function buildDragon(realm: Realm, kit: Kit, plan: Route): Dragon {
   const { THREE } = realm;
   const gold = kit.own(realm.glow('#e2a233', '#9a4a08', 0.34)), eyes = kit.own(new THREE.MeshBasicMaterial({ color: '#fff2a0' })), fire = kit.own(realm.glow('#48bccb', '#1f7fb8', 0.5));
   const scales = kit.own(realm.glow('#ffffff', '#1a5a96', 0.42));
@@ -114,7 +116,7 @@ export function buildDragon(realm: Realm, kit: Kit, plan: FlightPlan): Dragon {
     sides: 10,
     paint: (up, ring) => up < -0.5 ? (ring === 0 ? seam : belly) : up > 0.9 ? ridge : up > 0.4 ? (ring === 0 ? ridge : back) : ring === 0 ? edge : flank,
   });
-  const body = crowd(kit, realm, shell, scales, SEGMENTS), ink = crowd(kit, realm, loft(realm, rings, { sides: 10, grow: 0.11 }), inkOf(kit, realm), SEGMENTS);
+  const body = crowd(kit, realm, shell, scales, SEGMENTS);
   const blade = loft(realm, [{ z: 0, w: 0.09, h: 0.4 }, { z: 0.55, w: 0.07, h: 0.26, y: 0.28 }, { z: 1.15, w: 0.01, h: 0.02, y: 0.85 }], { sides: 4, boxy: 1 });
   blade.rotateX(-Math.PI / 2);
   const crest = crowd(kit, realm, blade, gold, SEGMENTS);
@@ -125,7 +127,7 @@ export function buildDragon(realm: Realm, kit: Kit, plan: FlightPlan): Dragon {
   crest.castShadow = true;
   const flankTone = new THREE.Color(), tailTone = new THREE.Color('#8a78e0'), white = new THREE.Color('#ffffff');
   for (let k = 0; k < SEGMENTS; k++) body.setColorAt(k, flankTone.copy(white).lerp(tailTone, ramp(k / SEGMENTS, 0.35, 1)));
-  rig.add(body, ink, crest, runes, beads);
+  rig.add(body, crest, runes, beads);
 
   const { head, jaw, mouth } = buildHead(realm, gold, eyes, fire), neck = new THREE.Group(), wings = growWings(realm, kit), saddle = new THREE.Group(), tail = new THREE.Group(), fan = buildTail(realm, gold, fire);
   neck.add(head);
@@ -162,7 +164,7 @@ export function buildDragon(realm: Realm, kit: Kit, plan: FlightPlan): Dragon {
     spine,
     segments: SEGMENTS,
     pose(p) {
-      const shrink = distanceShrink(plan, p.head), gap = BODY_LENGTH * shrink / (SEGMENTS - 1), under = plan.surface - 1.2;
+      const shrink = distanceShrink(plan, p.head), gap = BODY_LENGTH * shrink / (SEGMENTS - 1), under = plan.surface - 1.2, sunk = plan.sunk ?? Number.POSITIVE_INFINITY;
       for (let k = 0; k < SEGMENTS; k++) {
         bodySpot(plan.track, p.head, k / (SEGMENTS - 1), BODY_LENGTH, shrink, p.t, here);
         spine[k * 3] = here.x;
@@ -170,12 +172,11 @@ export function buildDragon(realm: Realm, kit: Kit, plan: FlightPlan): Dragon {
         spine[k * 3 + 2] = here.z;
       }
       for (let k = 0; k < SEGMENTS; k++) {
-        const u = k / (SEGMENTS - 1), s = p.head - k * gap, seen = s > under, g = girth(u) * shrink;
+        const u = k / (SEGMENTS - 1), s = p.head - k * gap, seen = s > under && s < sunk, g = girth(u) * shrink;
         frameAt(k, s);
         if (seen) scaled.copy(basis).scale(size.set(g, g, gap * 1.45));
         else hide(scaled);
         body.setMatrixAt(k, scaled);
-        ink.setMatrixAt(k, scaled);
         const tall = seen ? shrink * (0.32 + 0.62 * Math.exp(-(((u - 0.1) / 0.16) ** 2)) + 0.3 * Math.exp(-(((u - 0.62) / 0.3) ** 2))) * (k % 2 ? 0.72 : 1) * ramp(u, 1.02, 0.86) : 0;
         crest.setMatrixAt(k, scaled.copy(basis).multiply(local.makeTranslation(0, g * 0.86, 0)).scale(size.set(tall, tall, tall)));
         const pulse = Math.max(surge(u, p.charge), 0.3 + 0.3 * Math.sin(u * 22 + p.t * 5)), dot = seen ? shrink * (0.06 + 0.13 * girth(u)) * (0.9 + pulse * 0.9) : 0;
@@ -185,13 +186,13 @@ export function buildDragon(realm: Realm, kit: Kit, plan: FlightPlan): Dragon {
           runes.setColorAt(k * 2 + side, rune);
         }
       }
-      for (const m of [body, ink, crest, runes]) m.instanceMatrix.needsUpdate = true;
+      for (const m of [body, crest, runes]) m.instanceMatrix.needsUpdate = true;
       runes.instanceColor.needsUpdate = true;
 
       const mount = (group: Three.Group, k: number, bulk: number) => {
         const s = p.head - k * gap;
         frameAt(k, s);
-        group.matrix.copy(basis).scale(size.setScalar(s > under ? bulk * shrink : 0));
+        group.matrix.copy(basis).scale(size.setScalar(s > under && s < sunk ? bulk * shrink : 0));
         group.matrixWorldNeedsUpdate = true;
       };
       mount(neck, 0, 1.3);

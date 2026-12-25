@@ -19,14 +19,22 @@ export type Titan = {
   shape(stance: Stance): void;
   kindle(power: number): void;
   perch(t: number, calm: number): void;
+  birds: Three.Group[];
+  lids: Three.Group;
+  limbs: { feet: Three.Group[]; shins: Three.Group[]; thighs: Three.Group[]; arms: Three.Group[]; pelvis: Three.Group; torso: Three.Group; head: Three.Group };
 };
 
+export type Carving = (parent: Three.Object3D, x: number, y: number, z: number, size: number, paint: Three.Material) => void;
+
 const THIGH = 0.42, SHIN = 0.42, UPPER_ARM = 0.56, FOREARM = 0.58, ANKLE = 0.15;
-const STONE = '#a7abb8', PALE = '#c2c5cc', DARK = '#83879a', MOSS = '#5c9a48', LUSH = '#86bf56', DEEP = '#3f7a45';
+const MOSS = '#5c9a48', LUSH = '#86bf56', DEEP = '#3f7a45';
 
 type Limb = { bone: Three.Group; from: Spot; to: Spot };
 
-export function carveTitan(realm: Realm, kit: Kit): Titan {
+export type Cut = { stone: string; pale: string; dark: string; shade: string; bloom: readonly string[]; crest: Carving };
+
+export function carveTitan(realm: Realm, kit: Kit, cut?: Cut): Titan {
+  const { stone: STONE = '#a7abb8', pale: PALE = '#c2c5cc', dark: DARK = '#83879a', crest } = cut ?? {};
   const { THREE, part } = realm;
   const root = kit.show(new THREE.Group()), pelvis = new THREE.Group(), torso = new THREE.Group(), head = new THREE.Group();
   root.add(pelvis);
@@ -40,7 +48,7 @@ export function carveTitan(realm: Realm, kit: Kit): Titan {
   const rock = (parent: Three.Object3D, w: number, h: number, d: number, x: number, y: number, z: number, paint: Paint = STONE, ink: number | false = 0.028) => part(parent, boulder(realm, w, h, d, seed++), paint, x, y, z, ink);
   const flower = (parent: Three.Object3D, x: number, y: number, z: number, color: string, size = 1) => {
     part(parent, realm.boxG(0.02 * size, 0.09 * size, 0.02 * size), DEEP, x, y, z);
-    part(parent, new THREE.OctahedronGeometry(0.05 * size, 0), color, x, y + 0.11 * size, z);
+    part(parent, new THREE.OctahedronGeometry(0.05 * size, 0), cut?.bloom[seed % cut.bloom.length] ?? color, x, y + 0.11 * size, z);
     part(parent, realm.boxG(0.03 * size, 0.02 * size, 0.03 * size), '#ffe066', x, y + 0.14 * size, z);
   };
   const crystal = (parent: Three.Object3D, x: number, y: number, z: number, size: number, kind: number, tiltX: number, tiltZ: number) => {
@@ -78,8 +86,11 @@ export function carveTitan(realm: Realm, kit: Kit): Titan {
     mark.castShadow = false;
   };
   const eighth = Math.PI / 4;
-  for (let k = 0; k < 8; k++) glyph(Math.cos(k * eighth) * 0.155, 0.55 + Math.sin(k * eighth) * 0.155, 0.045, 0.13, k * eighth);
-  glyph(0, 0.55, 0.075, 0.075, eighth);
+  if (crest) crest(torso, 0, 0.62, 0.4, 0.44, runes);
+  else {
+    for (let k = 0; k < 8; k++) glyph(Math.cos(k * eighth) * 0.155, 0.55 + Math.sin(k * eighth) * 0.155, 0.045, 0.13, k * eighth);
+    glyph(0, 0.55, 0.075, 0.075, eighth);
+  }
   for (const s of [-1, 1]) {
     glyph(s * 0.29, 0.55, 0.12, 0.04);
     glyph(s * 0.35, 0.61, 0.04, 0.12);
@@ -171,11 +182,16 @@ export function carveTitan(realm: Realm, kit: Kit): Titan {
     return palm;
   };
   const feet = [foot(), foot()], leftHand = hand(1), rightHand = hand(-1);
+  const lids = new THREE.Group();
+  for (const s of [-1, 1]) rock(lids, 0.105, 0.085, 0.06, s * 0.125, 0.205, 0.262, DARK);
+  realm.bake(lids);
   realm.bake(head);
+  lids.visible = false;
+  head.add(lids);
   realm.bake(torso, [head]);
   realm.bake(pelvis, [torso]);
 
-  const hide = kit.own(realm.glow('#ffffff', '#343a5c', 0.6));
+  const hide = kit.own(realm.glow('#ffffff', cut?.shade ?? '#343a5c', cut ? 0.35 : 0.6));
   hide.vertexColors = true;
   root.traverse(o => {
     const mesh = o as Three.Mesh;
@@ -224,6 +240,9 @@ export function carveTitan(realm: Realm, kit: Kit): Titan {
     root,
     leftHand,
     rightHand,
+    birds: birds.map(({ bird }) => bird),
+    lids,
+    limbs: { feet, shins: [limbs.leftShin.bone, limbs.rightShin.bone], thighs: [limbs.leftThigh.bone, limbs.rightThigh.bone], arms: [limbs.leftArm.bone, limbs.leftFore.bone, limbs.rightArm.bone, limbs.rightFore.bone, leftHand, rightHand], pelvis, torso, head },
     shape(p) {
       pelvis.position.set(p.hipX, p.hipY, p.hipZ);
       pelvis.rotation.set(p.hipPitch, p.hipYaw, p.hipRoll);

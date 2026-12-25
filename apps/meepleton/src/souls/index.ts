@@ -1,13 +1,14 @@
 import type { Belief, MiracleKind, Souls } from '../contracts.ts';
 import type { Meeple, Realm } from '../realm.ts';
-import { believes, faithLine, hear, see, storyOf, unconvinced } from './belief.ts';
+import { underAttack } from '../war/alarm.ts';
+import { believes, hear, see, storyOf, unconvinced } from './belief.ts';
 import { createBubbles } from './bubbles.ts';
 import type { Activity } from './copy/activities.ts';
-import { CHILD_BEHOLDS, CHILD_GREETINGS, CHILD_THANKS, CHILD_WISHES } from './copy/children.ts';
-import { BEHOLDS, MIRACLE_ICONS, TALES, THANKS, WISHES } from './copy/miracles.ts';
+import { CHILD_BEHOLDS, CHILD_GREETINGS } from './copy/children.ts';
+import { BEHOLDS, MIRACLE_ICONS, TALES } from './copy/miracles.ts';
 import type { NatureVoice } from './copy/voice.ts';
 import { climbTitle, type Deeds, type Title } from './epithet.ts';
-import { createLedger, PRAYER_LIMIT, type Tokens } from './ledger.ts';
+import { createLedger, REACTION_LIMIT, type Tokens } from './ledger.ts';
 import { natureOf } from './nature.ts';
 import { poolsFor } from './pools.ts';
 import { activityOf, momentsFor, type Situation, urgencyOf } from './situation.ts';
@@ -36,7 +37,7 @@ type Soul = {
   awe: MiracleKind | null;
   aweUntil: number;
   newsUntil: number;
-  prayer: string;
+  reaction: string;
 };
 
 type Musing = { line: string; musingOn: Activity | null };
@@ -68,7 +69,7 @@ export function createSouls(realm: Realm, voice: (id: number, words: number) => 
         awe: null,
         aweUntil: 0,
         newsUntil: 0,
-        prayer: '',
+        reaction: '',
       };
       souls.set(m, soul);
     }
@@ -82,7 +83,7 @@ export function createSouls(realm: Realm, voice: (id: number, words: number) => 
     const soul = soulOf(m);
     return {
       asleep: asleep(m),
-      hostile: (realm.gate?.hostile ?? 0) > 0,
+      hostile: underAttack(m, realm.clock),
       awe: soul.awe && wakefulTime < soul.aweUntil ? soul.awe : null,
       news: wakefulTime < soul.newsUntil,
     };
@@ -180,22 +181,23 @@ export function createSouls(realm: Realm, voice: (id: number, words: number) => 
     voice(m.id, words);
   };
   const say = (m: Meeple, text: string, musingOn: Activity | null = null) => {
+    if (m !== realm.selected) return;
     const seconds = readingTime(text.split(/\s+/).length);
     hold(m, { line: text, musingOn }, seconds + 1.5);
     speak(m, text, seconds);
   };
 
-  const prayer = (m: Meeple, own: readonly string[], shared: readonly string[], ownShare: number): string => {
+  const react = (m: Meeple, own: readonly string[], shared: readonly string[], ownShare: number): string => {
     const soul = soulOf(m);
     const pools = !shared.length || realm.chance(ownShare) ? [own, shared] : [shared, own];
     const line =
-      ledger.fresh(pools[0], {}, soul.prayer, PRAYER_LIMIT) ?? ledger.fresh(pools[1], {}, soul.prayer, PRAYER_LIMIT) ?? ledger.stalest([...own, ...shared], {}, soul.prayer, PRAYER_LIMIT) ?? '';
-    soul.prayer = line;
+      ledger.fresh(pools[0], {}, soul.reaction, REACTION_LIMIT) ?? ledger.fresh(pools[1], {}, soul.reaction, REACTION_LIMIT) ?? ledger.stalest([...own, ...shared], {}, soul.reaction, REACTION_LIMIT) ?? '';
+    soul.reaction = line;
     ledger.record(line);
     return line;
   };
   const reactionTo = (kind: MiracleKind, m: Meeple) =>
-    m.age < 1 ? prayer(m, CHILD_BEHOLDS[kind], [], 1) : prayer(m, soulOf(m).nature.beholds[kind], BEHOLDS[kind], 0.6);
+    m.age < 1 ? react(m, CHILD_BEHOLDS[kind], [], 1) : react(m, soulOf(m).nature.beholds[kind], BEHOLDS[kind], 0.6);
 
   const witness = (kind: MiracleKind, x: number, z: number, radius: number): number => {
     const distance = (m: Meeple) => Math.hypot(m.x - x, m.z - z);
@@ -276,11 +278,6 @@ export function createSouls(realm: Realm, voice: (id: number, words: number) => 
   };
 
   realm.greeting = m => realm.pick(m.age < 1 ? CHILD_GREETINGS : soulOf(m).nature.greetings);
-  realm.cardLines.push(
-    m => `<dt>Known as</dt><dd>${realm.esc(epithet(m))}</dd>`,
-    m => `<dt>Nature</dt><dd>${realm.esc(soulOf(m).nature.word)}</dd>`,
-    m => `<dt>Faith</dt><dd>${faithLine(soulOf(m).belief, realm.esc)}</dd>`,
-  );
   realm.on('meeple', m => {
     soulOf(m);
   });
@@ -293,8 +290,6 @@ export function createSouls(realm: Realm, voice: (id: number, words: number) => 
     belief: m => soulOf(m).belief,
     speak,
     witness,
-    wish: (kind, m) => (m.age < 1 ? prayer(m, CHILD_WISHES[kind], [], 1) : prayer(m, soulOf(m).nature.wishes[kind], WISHES[kind], 0.4)),
-    thanks: (kind, m) => (m.age < 1 ? prayer(m, CHILD_THANKS, [], 1) : prayer(m, soulOf(m).nature.thanks, THANKS[kind], 0.3)),
     get believers() {
       return believers();
     },

@@ -46,7 +46,7 @@
   {
     "slug": "meepleton",
     "title": "Meepleton",
-    "blurb": "A tiny fantasy city that builds itself on a floating shard of a broken world, and you are its god. Watch war tents grow into a citadel, answer prayers, throw meteors at bone raiders, wake the titan, and call the dragon out of the pond. Everyone who lives there has a name, a temper and an opinion about you.",
+    "blurb": "A small fantasy strategy game that plays itself. Rival clans settle a floating island, raise towns and walls, march to war and unleash golems, dragons, golden champions and a bone host, until one is left standing or they make peace. Then a new island begins. You only watch.",
     "tech": ["typescript"]
   }
 ]

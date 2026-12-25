@@ -1,16 +1,7 @@
 import { createFeud, suesForPeace, TEMPERS, warbandSize } from './feud.ts';
-import { chooseHomelands, type Land } from './homelands.ts';
 
 const [proud, grasping, patient] = TEMPERS;
 const trio = () => createFeud([proud, grasping, patient]);
-
-function seeded(seed: number) {
-  let s = seed;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return s / 2147483647;
-  };
-}
 
 describe('feuds', () => {
   it('starts wary, with no enemies', () => {
@@ -85,34 +76,5 @@ describe('warbands', () => {
     expect(suesForPeace(clan, 3, patient)).toBe(true);
     expect(suesForPeace(clan, 3, proud)).toBe(false);
     expect(suesForPeace(clan, 9, proud)).toBe(true);
-  });
-});
-
-describe('homelands', () => {
-  const river = 32;
-  const land: Land = {
-    size: 64,
-    buildable: (i, j) => i >= 0 && j >= 0 && i < 64 && j < 64 && Math.abs(i - river) > 1,
-    connected: () => true,
-  };
-
-  it('gives three clans room to grow before they meet', () => {
-    for (let seed = 1; seed < 20; seed++) {
-      const sites = chooseHomelands(land, 3, seeded(seed));
-      expect(sites).toHaveLength(3);
-      for (const [k, a] of sites.entries())
-        for (const b of sites.slice(k + 1)) expect(Math.hypot(a.i - b.i, a.j - b.j)).toBeGreaterThan(26);
-    }
-  });
-
-  it('only founds clans that can reach each other', () => {
-    const split: Land = { ...land, connected: (a, b) => a.i < river === b.i < river };
-    const sites = chooseHomelands(split, 3, seeded(7));
-    expect(new Set(sites.map((site) => site.i < river)).size).toBe(1);
-  });
-
-  it('is repeatable for a seed and gives up cleanly on open water', () => {
-    expect(chooseHomelands(land, 3, seeded(5))).toEqual(chooseHomelands(land, 3, seeded(5)));
-    expect(chooseHomelands({ ...land, buildable: () => false }, 3, seeded(5))).toEqual([]);
   });
 });

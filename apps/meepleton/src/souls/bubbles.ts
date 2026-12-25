@@ -5,17 +5,16 @@ const POOL_SIZE = 3;
 const FARTHEST_ZOOM = 12;
 const MARGIN = 8;
 const TAIL_ROOM = 10;
-const FRAME = 21;
+const FRAME = 24;
 const STYLE_ID = 'souls-style';
 
 const CSS = `
 :where(.board,#toast){z-index:2}
-.souls-bubble{position:fixed;left:0;top:0;z-index:1;box-sizing:border-box;max-width:210px;width:max-content;padding:5px 8px 6px;pointer-events:none;background:#fff8e6;color:#1b1426;border:2px solid #1b1426;box-shadow:3px 3px 0 rgba(20,14,30,.55);font-family:var(--f-ui);font-size:10px;line-height:1.45;overflow-wrap:break-word;text-wrap:balance;opacity:0;visibility:hidden;transition:opacity .16s,visibility 0s .16s}
+.souls-bubble{position:fixed;left:0;top:0;z-index:1;box-sizing:border-box;max-width:250px;width:max-content;padding:7px 12px 8px;pointer-events:none;background:rgba(43,36,44,.88);color:#fbf3e2;border-radius:8px;font-family:var(--f-ui);font-size:16px;line-height:1.3;overflow-wrap:break-word;text-wrap:balance;opacity:0;visibility:hidden;transition:opacity .16s,visibility 0s .16s}
 .souls-bubble.on{opacity:1;visibility:visible;transition:opacity .16s}
 .souls-tail{position:absolute;left:0;bottom:-9px;width:12px;height:9px;margin-left:-6px}
-.souls-tail::before,.souls-tail::after{content:"";position:absolute;left:0;top:0;border:solid transparent;border-bottom-width:0}
-.souls-tail::before{border-width:9px 6px 0;border-top-color:#1b1426}
-.souls-tail::after{left:3px;border-width:5px 3px 0;border-top-color:#fff8e6}
+.souls-tail::before{content:"";position:absolute;left:0;top:0;border:solid transparent;border-bottom-width:0}
+.souls-tail::before{border-width:9px 6px 0;border-top-color:rgba(43,36,44,.88)}
 body.bare .souls-bubble,body.intro .souls-bubble{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.souls-bubble,.souls-bubble.on{transition:none}}
 `;

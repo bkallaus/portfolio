@@ -62,7 +62,7 @@ export const grump: NatureVoice = {
       'I said this town would never last. I am prepared to be patient.',
     ],
     raid: [
-      'Now there are skeletons. As if the bunting were not enough.',
+      'Now there are invaders. As if the bunting were not enough.',
       'If they want pie, they can stand in line like everybody else.',
       'They have trampled the leeks. Fetch me the long spade.',
     ],
@@ -90,16 +90,4 @@ export const grump: NatureVoice = {
     titan: ['He is blocking the sun. Oh. He has moved. That was decent of him.'],
     dragon: ['There goes the fishing.'],
   },
-  wishes: {
-    storm: ['It is too dry. Later I shall say it is too wet. Begin with the wet.'],
-    bloom: ['Put the trees back. I can see the neighbours.'],
-    meteor: ['Go on, then. Drop something. It could not be louder than the singing.'],
-    champions: ['Somebody deal with the skeletons. Then somebody deal with the cheering.'],
-    titan: ['Send the stone fellow. He does not talk. We shall get along.'],
-    dragon: ['If there is a dragon in that pond, tell it that it owes me a hook.'],
-  },
-  thanks: [
-    'Well. Thank you. That is all. I have said it.',
-    'It was fine. It was very good, in fact. Do not look at me.',
-  ],
 };

@@ -84,8 +84,6 @@ export function boulder(realm: Realm, w: number, h: number, d: number, seed: num
   return geo;
 }
 
-export const inkOf = (kit: Kit, realm: Realm): Three.MeshBasicMaterial => kit.own(new realm.THREE.MeshBasicMaterial({ color: '#1b1426', side: realm.THREE.BackSide }));
-
 export function crowd(kit: Kit, realm: Realm, geo: Three.BufferGeometry, mat: Three.Material, count: number): Three.InstancedMesh {
   const { THREE } = realm, mesh = new THREE.InstancedMesh(kit.own(geo), mat, count), gone = new THREE.Matrix4().makeScale(0, 0, 0);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

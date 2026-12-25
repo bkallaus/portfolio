@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Meeple, Realm } from '../realm.ts';
+import type { Clan, Meeple, Realm } from '../realm.ts';
+import { ringAlarm } from '../war/alarm.ts';
 import { ACTIVITIES } from './copy/activities.ts';
 import { createSouls } from './index.ts';
 
@@ -50,7 +51,6 @@ function stubRealm(meeples: Meeple[]) {
     selected: null,
     follow: null,
     camHalf: 6,
-    cardLines: [] as ((m: Meeple) => string)[],
     greeting: () => 'wave',
     rr: (lo: number, hi: number) => (lo + hi) / 2,
     pick: <T>(list: readonly T[]) => list[0],
@@ -95,7 +95,7 @@ describe('witnessing', () => {
     expect(souls.witness('dragon', 0, 0, 5)).toBe(0);
     expect(souls.believers).toBe(1);
     expect(hilda.hop).toBeGreaterThan(0);
-    expect(voice).toHaveBeenCalledWith(1, expect.any(Number));
+    expect(voice).not.toHaveBeenCalled();
   });
 
   it('spreads by word of mouth, crediting the teller', () => {
@@ -136,11 +136,12 @@ describe('thoughts', () => {
   });
 
   it('are interrupted by a raid at once', () => {
-    const hilda = citizen(1, 'Hilda', { age: 0.5 });
-    const { realm, state } = stubRealm([hilda]);
+    const clan = { name: 'Skarn' } as Clan;
+    const hilda = citizen(1, 'Hilda', { age: 0.5, clan });
+    const { realm } = stubRealm([hilda]);
     const souls = createSouls(realm, vi.fn());
     souls.thought(hilda);
-    state.gate = { hostile: 10 };
+    ringAlarm(clan, hilda, realm.clock);
     expect(souls.thought(hilda)).toBe('Can we keep one?');
   });
 
@@ -209,29 +210,14 @@ describe('bubbles', () => {
     expect(shown()).toHaveLength(0);
   });
 
-  it('appear on their own while the town is running, and not while it is paused', () => {
-    const { realm, state } = stubRealm([citizen(1, 'Hilda')]);
+  it('appear on their own only for someone the viewer has chosen', () => {
+    const hilda = citizen(1, 'Hilda');
+    const { realm } = stubRealm([hilda]);
     const souls = createSouls(realm, vi.fn());
-    state.speed = 0;
     souls.update(8, 0);
     expect(shown()).toHaveLength(0);
-    state.speed = 1;
-    souls.update(8, 0);
+    Object.assign(realm, { selected: hilda });
+    for (let k = 0; k < 12 && !shown().length; k++) souls.update(8, 0);
     expect(shown()).toHaveLength(1);
-  });
-});
-
-describe('the inspector card', () => {
-  it('lists title, nature and faith with names escaped', () => {
-    const hilda = citizen(1, '<Hilda');
-    const bram = citizen(2, 'Bram', { x: 40 });
-    const { realm, state, tell } = stubRealm([hilda, bram]);
-    const souls = createSouls(realm, vi.fn());
-    souls.witness('titan', 0, 0, 5);
-    tell('bond', hilda, bram);
-    const html = state.cardLines.map(line => line(bram)).join('');
-    expect(html).toContain('<dt>Known as</dt>');
-    expect(html).toContain(`<dt>Nature</dt><dd>${souls.nature(bram)}</dd>`);
-    expect(html).toContain('Heard about the titan from &lt;Hilda');
   });
 });

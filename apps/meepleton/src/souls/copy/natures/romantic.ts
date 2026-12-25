@@ -62,7 +62,7 @@ export const romantic: NatureVoice = {
       'My knees are slow now, but my heart still runs to the door.',
     ],
     raid: [
-      'Do the bone folk have sweethearts? Somebody ought to ask them.',
+      'Do they have sweethearts at home? Somebody ought to ask them.',
       'If I fall, say I was looking at the sunset. Any sunset.',
       'He lifted the pie so gently. No. No, strike him down.',
     ],
@@ -90,16 +90,4 @@ export const romantic: NatureVoice = {
     titan: ['So much stone, and such sad eyes. Has anybody held its hand?'],
     dragon: ['Alone down there all these years, and not one letter.'],
   },
-  wishes: {
-    storm: ['A storm, please, so that two people might have to share a doorway.'],
-    bloom: ['One tree in flower, please, near the bench. I shall manage the rest.'],
-    meteor: ['One falling star. I have had a wish ready since the spring.'],
-    champions: ['A champion. It need not be an emergency. It could be a dance.'],
-    titan: ['He has stood alone since the realm broke. Let him come and be waved at.'],
-    dragon: ['They say the dragon waits for someone. Let it surface. It might be me.'],
-  },
-  thanks: [
-    'Of every voice under the sky, you heard mine. I shall need to sit down.',
-    'I wrote you a letter of thanks and put it in the fire, so it would reach you.',
-  ],
 };

@@ -63,7 +63,7 @@ export const doomsayer: NatureVoice = {
     ],
     raid: [
       'At last. I mean, alas.',
-      'I said green light in the gate. I said it at breakfast.',
+      'I said there would be drums. I said it at breakfast.',
       'They come for the pies, as foretold by me, twice, during supper.',
     ],
     awe: [
@@ -90,16 +90,4 @@ export const doomsayer: NatureVoice = {
     titan: ['The mountains walk. That is page one. That is page one.'],
     dragon: ['The wyrm of the last day. It has gone back in. I can wait.'],
   },
-  wishes: {
-    storm: ['Send the flood. A small flood. Say, ankle height, over the wheat.'],
-    bloom: ['When the last tree falls, so do we. Kindly send several more.'],
-    meteor: ['If the sky must fall, let it be a little at a time and near the quarry.'],
-    champions: ['Send heroes. They will be too late, but I should like to have met them.'],
-    titan: ['Wake the titan. If we are to be trodden on, let it be by somebody grand.'],
-    dragon: ['Raise the wyrm. I have waited all week for the end, and brought a cushion.'],
-  },
-  thanks: [
-    'You answered. I had prepared only for the other thing. Thank you.',
-    'Thank you. I shall say nothing of the end until at least tomorrow.',
-  ],
 };

@@ -8,6 +8,4 @@ export type NatureVoice = {
   general: readonly string[];
   on: Record<OwnContext, readonly string[]>;
   beholds: Record<MiracleKind, readonly string[]>;
-  wishes: Record<MiracleKind, readonly string[]>;
-  thanks: readonly string[];
 };

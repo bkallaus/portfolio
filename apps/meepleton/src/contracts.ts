@@ -1,4 +1,6 @@
-import type { Meeple, Point } from './realm.ts';
+import type { Undertaking } from './clans/creations.ts';
+import type { Stance } from './clans/feud.ts';
+import type { Building, Clan, Meeple, Point } from './realm.ts';
 
 export type MiracleKind = 'storm' | 'bloom' | 'meteor' | 'champions' | 'titan' | 'dragon';
 
@@ -48,20 +50,8 @@ export type Actor = {
 
 export type Stage = {
   sfx(name: SfxName, power?: number): void;
-  smite(x: number, z: number, radius: number, how: MiracleKind): number;
+  smite(x: number, z: number, radius: number, how: MiracleKind, spare?: Clan | null): number;
   witness(kind: MiracleKind, x: number, z: number, radius: number): number;
-};
-
-export type Raider = Point & { hp: number; alive: boolean };
-
-export type Battle = {
-  readonly active: boolean;
-  readonly raiders: readonly Raider[];
-  raid(size?: number): boolean;
-  sim(dt: number): void;
-  update(dt: number, raw: number, now: number): void;
-  smite(x: number, z: number, radius: number, how: MiracleKind): number;
-  hit(raider: Raider, damage: number): boolean;
 };
 
 export type Belief = { seen: MiracleKind | null; heard: MiracleKind | null; from: string; day: number };
@@ -73,9 +63,51 @@ export type Souls = {
   belief(m: Meeple): Belief;
   speak(m: Meeple, text: string, seconds?: number): void;
   witness(kind: MiracleKind, x: number, z: number, radius: number): number;
-  wish(kind: MiracleKind, m: Meeple): string;
-  thanks(kind: MiracleKind, m: Meeple): string;
   readonly believers: number;
   sim(dt: number): void;
   update(raw: number, now: number): void;
+};
+
+export type Combatant = Point & { hp: number; alive: boolean; clan: Clan | null };
+
+export type GreatWorks = {
+  of(clan: Clan): Undertaking;
+  site(clan: Clan): (Point & { radius: number }) | null;
+  harm(clan: Clan, share: number): void;
+  ready(clan: Clan): boolean;
+  unleash(clan: Clan, against: Clan): Actor | null;
+  sim(dt: number): void;
+  update(dt: number, raw: number, now: number): void;
+};
+
+export type Headline =
+  | { kind: 'war'; by: Clan; on: Clan }
+  | { kind: 'march'; by: Clan; on: Clan; size: number }
+  | { kind: 'siege'; by: Clan; on: Clan }
+  | { kind: 'razed'; building: Building; clan: Clan; by: Clan | null }
+  | { kind: 'death'; meeple: Meeple; cause: string; by: string }
+  | { kind: 'peace'; by: Clan; on: Clan; terms: string }
+  | { kind: 'broke'; clan: Clan; on: Clan }
+  | { kind: 'rising'; clan: Clan; stage: number; sight: string }
+  | { kind: 'finished'; clan: Clan; name: string }
+  | { kind: 'unleashed'; clan: Clan; against: Clan; name: string }
+  | { kind: 'clanfall'; clan: Clan; by: Clan | null };
+
+export type Herald = (news: Headline, at?: Point & { half?: number }) => void;
+
+export type War = {
+  readonly fighting: boolean;
+  readonly front: (Point & { heat: number }) | null;
+  stance(a: Clan, b: Clan): Stance;
+  strength(clan: Clan): number;
+  foesNear(x: number, z: number, radius: number, of: Clan): Combatant[];
+  smite(x: number, z: number, radius: number, how: MiracleKind, spare: Clan | null): number;
+  sim(dt: number): void;
+  update(dt: number, raw: number, now: number): void;
+};
+
+export type Saga = {
+  herald: Herald;
+  sim(dt: number): void;
+  update(dt: number, raw: number, now: number): void;
 };

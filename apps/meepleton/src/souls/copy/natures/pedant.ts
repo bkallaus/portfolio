@@ -90,16 +90,4 @@ export const pedant: NatureVoice = {
     titan: ['A titan, not a giant. A giant would have trodden on the leeks.'],
     dragon: ['Four legs and two wings. A true dragon. I owe someone an apology.'],
   },
-  wishes: {
-    storm: ['One inch of rain, evenly spread. I have put out a cup with a line on it.'],
-    bloom: ['We had more trees than this. I can supply the exact figure.'],
-    meteor: ['One meteor, no wider than a cart, on the mark. Not near the mark. On it.'],
-    champions: ['Three champions, please. Two is a conversation, and four is a crowd.'],
-    titan: ['I wish to measure the titan. I have brought a stool and a long string.'],
-    dragon: ['A dragon or an eel. I have an egg wagered on it. Do settle the matter.'],
-  },
-  thanks: [
-    "Thank you. It was as requested, to within a hand's breadth.",
-    'A correction to my earlier doubts. They were wrong. I was wrong. Thank you.',
-  ],
 };

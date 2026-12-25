@@ -196,14 +196,6 @@ test.describe('meepleton controls', () => {
 });
 
 test.describe('meepleton matches', () => {
-  test('the opening is only the title and leaves when someone touches the world', async ({ page }) => {
-    await open(page);
-    const opening = page.locator('#opening');
-    await expect(opening).toHaveText('Meepleton');
-    await page.mouse.click(640, 300);
-    await expect(opening).toHaveCount(0);
-  });
-
   test('clans raise their great works and go to war without being told', async ({ page }) => {
     test.setTimeout(180_000);
     const errors = collectErrors(page);

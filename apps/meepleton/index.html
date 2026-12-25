@@ -115,7 +115,7 @@ const sizeAt = (() => {
   try { asked = asked || localStorage.getItem('meepleton.size'); } catch (e) { asked = asked || ''; }
   return Math.max(0, SIZES.findIndex(([name]) => name.toLowerCase() === asked));
 })();
-const N = SIZES[sizeAt][1], HALF = N / 2, CLANS = [2, 3, 4][sizeAt], MAXPOP = [36, 32, 30][sizeAt], TPX = 8, WIDE = N / 40, AREA = WIDE * WIDE;
+const N = SIZES[sizeAt][1], HALF = N / 2, CLANS = [2, 3, 4][sizeAt], MAXPOP = [44, 40, 36][sizeAt], TPX = 8, WIDE = N / 40, AREA = WIDE * WIDE;
 const SPEED = hookNum(window.__MEEPLE_FAST, 64) || 1;
 const SEED = (() => {
   const q = new URLSearchParams(location.search).get('seed');
@@ -3142,16 +3142,16 @@ function nearestRock(m) {
 }
 function findWork(m) {
   const c = []; const D = (x, z) => Math.hypot(x - m.x, z - m.z); const rb = r => m.role === r ? 4 : 0;
-  let needW = 0, needS = 0;
+  let needW = 0, needS = 0; const crowded = here.lostHomes && buildings.reduce((sum, b) => sum + (b.done ? b.T.cap : 0), 0) < Math.min(MAXPOP, meeples.length + 2);
   for (const b of buildings) {
     if (b.done) continue;
-    const acc = nearReach(b.i0, b.j0, b.size);
+    const acc = nearReach(b.i0, b.j0, b.size), dear = crowded && b.T.cap > 0 ? 5 : 0;
     needW += Math.max(0, b.T.cost.wood - b.delivered.wood - b.pending.wood); needS += Math.max(0, b.T.cost.stone - b.delivered.stone - b.pending.stone);
     if (!acc) continue;
-    if (siteReady(b) && b.builders < (b.size > 1 ? 3 : 2)) c.push({ s: 12 + rb('builder') - D(b.cx, b.cz) * 0.08, go: () => { b.builders++; return rBuild(m, b); } });
+    if (siteReady(b) && b.builders < (b.size > 1 ? 3 : 2)) c.push({ s: 12 + dear + rb('builder') - D(b.cx, b.cz) * 0.08, go: () => { b.builders++; return rBuild(m, b); } });
     for (const res of ['wood', 'stone']) {
       const need = b.T.cost[res] - b.delivered[res] - b.pending[res];
-      if (need > 0 && stock[res] - reserved[res] > 0) c.push({ s: 10 + rb('builder') * 0.5 - D(b.cx, b.cz) * 0.05, go: () => { reserved[res]++; b.pending[res]++; return rHaul(m, b, res); } });
+      if (need > 0 && stock[res] - reserved[res] > 0) c.push({ s: 10 + dear + rb('builder') * 0.5 - D(b.cx, b.cz) * 0.05, go: () => { reserved[res]++; b.pending[res]++; return rHaul(m, b, res); } });
     }
     const t = b.trees.find(t => t.state === 'standing' && !t.res && nearReach(t.i, t.j)) || blockerOf(b);
     if (t) c.push({ s: 12 + rb('woodcutter') - D(t.x, t.z) * 0.08, go: () => { t.res = m.id; return rChop(m, t); } });
@@ -3592,10 +3592,22 @@ function planRoad() {
 }
 const countB = t => buildings.filter(b => b.type === t).length;
 function homeCap() { let c = 0; for (const b of buildings) c += b.T.cap; return c; }
+const ROOF_REST = 12;
+function rebuildHome() {
+  const lost = here.lostHomes; if (!lost || !lost.length || buildings.filter(b => !b.done && b.T.cap > 0).length >= 2) return false;
+  if (homeCap() >= Math.max(MAXPOP, meeples.length)) { lost.length = 0; return false; }
+  for (let k = 0; k < lost.length; k++) {
+    const { type, i0, j0, o, entry, street, at } = lost[k], { size } = BT[type]; if (clock - at < ROOF_REST) continue;
+    lost.splice(k--, 1);
+    let free = reach[id(entry.i, entry.j)] === 1; for (let a = 0; a < size && free; a++) for (let c = 0; c < size && free; c++) free = freeForBuild(i0 + a, j0 + c);
+    if (free) { createBuilding(type, i0, j0, o, entry, street); return true; }
+  }
+  return false;
+}
 function chooseType() {
   const pop = meeples.length, cap = homeCap();
   if (stock.food < pop && countB('field') < Math.ceil(pop / 4) + 1 && !buildings.some(b => b.type === 'field' && !b.done)) return 'field';
-  if (cap < MAXPOP && (cap < pop + 2 || chance(0.4))) return pop >= 8 && chance(0.45) ? 'house' : 'cottage';
+  if (cap < Math.max(MAXPOP, pop) && (cap < pop + 2 || chance(0.4))) return pop >= 8 && chance(0.45) ? 'house' : 'cottage';
   const o = [];
   if (countB('field') < Math.ceil(pop / 5)) o.push('field');
   if (pop >= 5 && countB('well') < Math.floor(pop / 10) + 1) o.push('well');
@@ -3630,6 +3642,7 @@ function planTick() {
     else if ((b.stallT = (b.stallT || 0) + 3.5) > DAY * 1.2) { scrapSite(b); break; }
   }
   for (const b of buildings) if (!b.done) { if (nearReach(b.i0, b.j0, b.size)) b.lostT = 0; else if ((b.lostT = (b.lostT || 0) + 3.5) > 30 && b.builders === 0 && b.pending.wood + b.pending.stone === 0) { scrapSite(b); break; } }
+  if (rebuildHome()) return;
   const active = buildings.filter(b => !b.done).length;
   if (plannedRoads.size === 0 && chance(0.2)) planRoad();
   if (active >= Math.min(4, 1 + Math.floor(meeples.length / 7))) return;
@@ -4869,6 +4882,7 @@ function raze(b, how, by) {
     for (const m of people) if (m.inside === b) { if (m.co) m.co.return(); m.co = null; m.inside = null; m.x = b.doorWorld.x; m.z = b.doorWorld.z; m.g.visible = true; }
     for (const m of [...b.residents]) m.home = null; b.residents.length = 0; b.occupants = 0;
     if (b.done) {
+      if (b.T.cap > 0) (here.lostHomes = here.lostHomes || []).push({ type: b.type, i0: b.i0, j0: b.j0, o: b.o, entry: b.entry, street: b.street, at: clock });
       b.scrapped = true; scene.remove(b.g); buildings.splice(buildings.indexOf(b), 1); structures.splice(structures.indexOf(b), 1);
       for (const p of b.glowPools || []) setPool(p, 0); setPool(b.pool, 0);
       for (let a = 0; a < b.size; a++) for (let q = 0; q < b.size; q++) { const k = id(b.i0 + a, b.j0 + q); occ[k] = O_NONE; occRef[k] = null; ground[k] = G_DIRT; }

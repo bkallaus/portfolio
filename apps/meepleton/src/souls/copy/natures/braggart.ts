@@ -90,16 +90,4 @@ export const braggart: NatureVoice = {
     titan: ['I am not hiding behind you. I am letting you see it first.'],
     dragon: ['It saw me and went back under. You may thank me in pies.'],
   },
-  wishes: {
-    storm: ['I told them I could call the rain. I would consider it a favour.'],
-    bloom: ['I felled the whole wood in an afternoon. I may need it back.'],
-    meteor: ['Throw it as hard as you like. I shall stand there looking unmoved.'],
-    champions: ['Send champions, so that they may watch me. They could bring chairs.'],
-    titan: ['Send the titan. Tell him I shall go easy on him.'],
-    dragon: ['Bring out the dragon. I said we had met, and people ask about its nose.'],
-  },
-  thanks: [
-    'I asked, and it was done. You and I make a fine pair.',
-    'Thank you. I have told the others it was mostly you.',
-  ],
 };

@@ -1,0 +1,44 @@
+#opening {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  display: grid;
+  gap: 10px;
+  align-content: center;
+  justify-items: center;
+  padding: 24px;
+  text-align: center;
+  color: #fbf3e2;
+  text-shadow: 0 2px 4px rgba(20, 14, 24, 0.9), 0 0 34px rgba(20, 14, 24, 0.75);
+  pointer-events: none;
+  transition: opacity 1s;
+}
+
+#opening.over {
+  opacity: 0;
+}
+
+#opening h1 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: clamp(50px, 11vw, 132px);
+  font-weight: 400;
+  line-height: 1;
+}
+
+#tempo {
+  transition: opacity 0.8s;
+}
+
+body.intro #tempo:not(:focus-within),
+body.intro #look,
+body.intro #toast {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #opening,
+  #tempo {
+    transition: none;
+  }
+}

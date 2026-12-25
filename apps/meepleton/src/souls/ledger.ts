@@ -1,5 +1,5 @@
 export const THOUGHT_LIMIT = 80;
-export const PRAYER_LIMIT = 90;
+export const REACTION_LIMIT = 90;
 const TOWN_MEMORY = 90;
 
 export type Tokens = Record<string, string | undefined>;

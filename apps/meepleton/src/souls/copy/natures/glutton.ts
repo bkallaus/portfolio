@@ -62,7 +62,7 @@ export const glutton: NatureVoice = {
       'They say broth is for the old. I was ahead of my time.',
     ],
     raid: [
-      'They have no stomachs. What do they even want them for?',
+      'All that marching. They must be starving. That is the trouble.',
       'Not the leek one. Take me. Take the well. Not the leek one.',
       'I would have shared, had they knocked. I would have shared a little.',
     ],
@@ -90,16 +90,4 @@ export const glutton: NatureVoice = {
     titan: ['Imagine what it has for breakfast. I shall be doing so all night.'],
     dragon: ['So that is who has been eating my fish. I respect it.'],
   },
-  wishes: {
-    storm: ['Rain makes wheat, wheat makes flour, flour makes pie. You see my point.'],
-    bloom: ['Apple trees, if you are taking names. Pear would also be understood.'],
-    meteor: ['A hot rock the size of a cow, near the kitchens. I have a great many chops.'],
-    champions: ['Heroes, please. They took the leek pie. I have not been the same since.'],
-    titan: ['A titan must own a very large oven. I ask for no other reason.'],
-    dragon: ['If the dragon would breathe on this one ham, I would believe anything.'],
-  },
-  thanks: [
-    'I have left you the slice with the most crust. I hope you know what that is.',
-    'Thank you. I would kiss your hand, but I am rather buttery.',
-  ],
 };

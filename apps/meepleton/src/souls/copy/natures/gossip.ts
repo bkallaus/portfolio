@@ -62,7 +62,7 @@ export const gossip: NatureVoice = {
       'My ears are going. People must now whisper louder. A blessing.',
     ],
     raid: [
-      "Bone raiders, and the tall one is wearing last year's shroud.",
+      "Raiders, and the tall one is wearing last year's helmet.",
       'They took the third pie along, which tells you who baked it.',
       'One of them waved at somebody. I saw the wave. I want the name.',
     ],
@@ -90,16 +90,4 @@ export const gossip: NatureVoice = {
     titan: ['That is the hill from the far side. I always said it had legs.'],
     dragon: ['In the pond. All this time. And who was it that recommended the pond?'],
   },
-  wishes: {
-    storm: ['I promised everyone rain by supper. Do not make a liar of me again.'],
-    bloom: ['The trees used to whisper. Now there is nobody left to overhear.'],
-    meteor: ['Drop something enormous, please. It has been a very slow week for talk.'],
-    champions: ['The gilded ones. Three, if possible. I have questions for the quiet one.'],
-    titan: ['They say the titan wept once. I would only ask him why, and over whom.'],
-    dragon: ['Everyone says there is a dragon. Everyone is me. Please help.'],
-  },
-  thanks: [
-    'You may tell people it was my idea. I already have.',
-    'Thank you. I have told eleven people, and it is not yet noon.',
-  ],
 };

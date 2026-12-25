@@ -1,0 +1,117 @@
+import './saga.css';
+import type { Headline, Saga, Souls } from '../contracts.ts';
+import type { Clan, Point, Realm } from '../realm.ts';
+import { createDirector } from './director.ts';
+import { createFinale, type Finale, nextAge, outcomeOf } from './ending.ts';
+import { createFeast, type Feast } from './feast.ts';
+import { createScout, type Hooks } from './scout.ts';
+import type { Subject } from './shots.ts';
+
+const TAKE = 0.6;
+const HASTE = 0.36;
+const FEAST_HALF = 8;
+const RUIN_HALF = 10;
+const WEDDED_FOR = 20;
+
+export function createSaga(realm: Realm, _souls: Souls, hooks: Hooks): Saga & { readonly watching: string | null } {
+  const film = realm.cine;
+  const scout = createScout(realm, hooks);
+  const portrait = () => Math.min(1, innerWidth / Math.max(1, innerHeight));
+
+  const director = createDirector({
+    eye: () => ({ x: realm.focus.x, z: realm.focus.z, half: realm.camHalf * portrait() }),
+    free: () => realm.touring && !realm.selected && !realm.reduced,
+    running: () => realm.speed > 0,
+    pace: () => Math.max(1, realm.speed) ** HASTE,
+    film: ({ x, z, half }) => film(TAKE, half, x, z),
+  });
+
+  realm.cine = (seconds, half, x = 0, z = 0, track = null) => {
+    const at: Point = track ?? { x, z };
+    director.invite({ half, seconds, where: () => at });
+  };
+  realm.endCine = () => director.dismiss();
+
+  let finale: Finale | null = null;
+  let feasts: Feast[] = [];
+  let united = 0;
+  let nightfall: HTMLElement | null = null;
+  let departed = false;
+
+  const hearthOf = (clan: Clan): Point => ({ x: realm.wx(clan.i), z: realm.wz(clan.j) });
+  const folk = (clan: Clan) => realm.meeples.filter((m) => m.clan === clan).length;
+  const hold = (at: Point, half: number) => {
+    const shot: Subject = { key: 'finale', kind: 'feast', importance: 999, half, where: () => at };
+    director.insist(shot);
+  };
+
+  const conclude = (clans: Clan[], outcome: ReturnType<typeof outcomeOf>) => {
+    finale = createFinale(outcome, realm.DAY);
+    feasts = clans.sort((a, b) => folk(b) - folk(a)).map((clan) => createFeast(realm, clan));
+  };
+
+  const judge = (dt: number) => {
+    const war = hooks.war();
+    const outcome = outcomeOf(realm.clans, war ? (a, b) => war.stance(a, b) : null);
+    united = outcome === 'union' ? united + dt : 0;
+    if (outcome === 'playing' || (outcome === 'union' && united < WEDDED_FOR)) return;
+    conclude(
+      realm.clans.filter((clan) => !clan.fallen),
+      outcome,
+    );
+  };
+
+  const slowDown = () => {
+    if (realm.speed > 1) realm.setPace(1);
+  };
+
+  const gather = () => {
+    slowDown();
+    realm.isFestival = () => true;
+    realm.setWeather('clear', realm.DAY);
+    for (const feast of feasts) feast.begin();
+    if (feasts[0]) hold(feasts[0].fire, FEAST_HALF);
+  };
+
+  const darken = (dark: number) => {
+    if (!nightfall) {
+      nightfall = document.createElement('div');
+      nightfall.id = 'nightfall';
+      nightfall.setAttribute('aria-hidden', 'true');
+      document.body.append(nightfall);
+    }
+    nightfall.style.opacity = String(dark * dark * (3 - 2 * dark));
+  };
+
+  const close = (dt: number, raw: number) => {
+    if (!finale || departed) return;
+    const before = finale.chapter;
+    finale.update(raw, dt, realm.dayT(), feasts[0]?.gathered ?? 0);
+    const { chapter, dark } = finale;
+    if (chapter !== before && chapter === 'gathering') gather();
+    if (chapter !== 'aftermath') for (const feast of feasts) feast.update(raw, dt, chapter !== 'gathering');
+    if (dark > 0) darken(dark);
+    if (chapter !== 'over') return;
+    departed = true;
+    location.replace(nextAge(location.href, realm.size, Math.floor(Math.random() * 1e6)));
+  };
+
+  realm.on('clanfall', (clan) => {
+    if (realm.clans.every((other) => other.fallen)) hold(hearthOf(clan), RUIN_HALF);
+  });
+
+  return {
+    get watching() {
+      return director.subject?.key ?? null;
+    },
+    herald: (news: Headline, at) => scout.report(news, at),
+    sim(dt) {
+      if (!finale) judge(dt);
+    },
+    update(dt, raw) {
+      if (realm.speed > 0) scout.pass(raw);
+      close(dt, raw);
+      director.update(raw, scout.look);
+    },
+  };
+}

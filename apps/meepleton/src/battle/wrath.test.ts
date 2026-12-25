@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { CAPTAIN_HP, RAIDER_HP } from './muster.ts';
 import { wrathDamage } from './wrath.ts';
 
+const RAIDER_HP = 2;
+const CAPTAIN_HP = 5;
 const KINDS = ['storm', 'bloom', 'meteor', 'champions', 'titan', 'dragon'] as const;
 
 describe('wrathDamage', () => {

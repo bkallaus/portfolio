@@ -64,7 +64,7 @@ export const skald: NatureVoice = {
     raid: [
       'At last, a middle section.',
       'Swing wider, please. I am trying to describe it.',
-      'On came the bone host, forty strong. Four. I shall say forty.',
+      'On came the enemy, forty strong. Four. I shall say forty.',
     ],
     awe: [
       'I saw it, and for once I had no word. Then I had ninety.',
@@ -90,16 +90,4 @@ export const skald: NatureVoice = {
     titan: ['The stone walker woke. I have needed him since verse two.'],
     dragon: ['Everyone said the pond verse was too much. Everyone may sit down.'],
   },
-  wishes: {
-    storm: ['I have a thunder verse and no thunder. Do see what can be done.'],
-    bloom: ['I cannot rhyme about a stump. I have tried. It ends in lump.'],
-    meteor: ['The saga sags in the middle. A burning stone would lift it.'],
-    champions: ['Send heroes. I have written them an entrance, with a pause for gasping.'],
-    titan: ["My last line is 'and the hills rose up'. They have not. Kindly see to it."],
-    dragon: ['One dragon, rising slowly, at sunset. I have left a space for it.'],
-  },
-  thanks: [
-    'Your verse is finished. It is the longest. It is also the truest.',
-    'Thank you. You come in at verse one now. I have moved the goat.',
-  ],
 };

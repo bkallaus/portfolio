@@ -1,4 +1,5 @@
 import type * as Three from 'three';
+import type { Avatars } from './avatars/index.ts';
 
 export type Phase = 'night' | 'dawn' | 'work' | 'evening';
 export type Paint = string | Three.Material;
@@ -6,7 +7,31 @@ export type Routine = Generator<undefined, unknown, number>;
 
 export type Point = { x: number; z: number };
 
+export type Livery = { primary: string; secondary: string; metal: string; emblem: 'star' | 'crown' | 'moon' | 'leaf' | 'flame' | 'tower' };
+
+export type Clan = {
+  readonly id: number;
+  readonly name: string;
+  readonly temper: 'proud' | 'grasping' | 'patient' | 'devout';
+  readonly livery: Livery;
+  readonly roofs: readonly string[];
+  readonly i: number;
+  readonly j: number;
+  readonly fallen: boolean;
+};
+
+export type Fate = 'blade' | 'fire' | 'crushed' | 'lightning' | 'age' | 'bones';
+
 export type Building = {
+  clan: Clan;
+  g: Three.Group;
+  i0: number;
+  j0: number;
+  tent?: boolean;
+  scrapped?: boolean;
+  residents: Meeple[];
+  doorWorld: Point;
+  entry: { i: number; j: number };
   id: number;
   type: string;
   done: boolean;
@@ -17,10 +42,12 @@ export type Building = {
   grow?: number;
   roofTop?: number;
   occupants: number;
-  T: { cap: number; label: string };
+  T: { cap: number; label: string; cost: { wood: number; stone: number } };
 };
 
 export type Meeple = Point & {
+  clan: Clan;
+  dead?: boolean;
   id: number;
   name: string;
   role: 'builder' | 'woodcutter' | 'miner' | 'farmer';
@@ -33,9 +60,19 @@ export type Meeple = Point & {
   actT: number;
   doing: string;
   hop: number;
+  throwT: number;
+  phase: number;
+  sink: number;
+  glide: boolean;
+  wed: boolean;
+  style: 'gown' | 'tunic';
+  tool: string | null;
+  carry: string | null;
+  emotes: { name: string }[];
   face: number;
   moving: boolean;
   speed: number;
+  readonly stride: number;
   inside: Building | null;
   riding: Meeple | null;
   home: Building | null;
@@ -45,12 +82,12 @@ export type Meeple = Point & {
   co: Routine | null;
   g: Three.Group;
   b: Three.Group;
-  hat: Three.Group;
+  toolPiv: Three.Group;
   tally: { trees: number; stone: number; build: number; pave: number; food: number; plant: number };
   bonds: Map<Meeple, number>;
 };
 
-export type Tree = Point & { i: number; j: number; state: string; kind: string; bloom?: number };
+export type Tree = Point & { i: number; j: number; state: string; kind: string; species?: string; bloom?: number };
 
 export type Gate = Point & { i: number; j: number; dx: number; dz: number; flare: number; hostile: number };
 
@@ -89,18 +126,30 @@ export type Realm = {
   HALF: number;
   SEED: number;
   DAY: number;
+  size: 'Small' | 'Medium' | 'Large';
   reduced: boolean;
   gold: string;
-  stock: { wood: number; stone: number; food: number };
+  readonly stock: { wood: number; stone: number; food: number; crystal: number };
+  readonly clans: readonly Clan[];
+  readonly here: Clan;
+  veins: readonly (Point & { i: number; j: number })[];
   meeples: Meeple[];
   buildings: Building[];
   trees: (Tree | null)[];
-  hearth: Point & { i: number; j: number };
-  pile: Point & { i: number; j: number };
+  readonly hearth: Point & { i: number; j: number };
+  readonly pile: Point & { i: number; j: number };
   weather: { kind: string; want: string; wet: number; storm?: boolean };
   stars: Three.Material[];
   meepleGeo: Three.BufferGeometry;
   eyeGeo: Three.BufferGeometry;
+  beats: Record<string, number>;
+  avatars: Avatars | null;
+
+  within<T>(clan: Clan, fn: (clan: Clan) => T): T;
+  each(fn: (clan: Clan) => void): void;
+  turfAt(i: number, j: number): number;
+  slay(m: Meeple, cause: Fate, by?: Meeple | string): boolean;
+  raze(b: Building, how: Fate, by?: Clan | string): boolean;
 
   rnd(): number;
   rr(lo: number, hi: number): number;
@@ -130,9 +179,6 @@ export type Realm = {
   glow(color: string, emissive: string, power: number): Three.MeshToonMaterial;
   bake(root: Three.Object3D, skip?: Three.Object3D[]): void;
   fuse(geos: Three.BufferGeometry[]): Three.BufferGeometry;
-  iconCanvas(name: string): HTMLCanvasElement;
-  addIcon(name: string, rows: string[]): void;
-  addTone(key: string, color: string): void;
 
   emit(x: number, y: number, z: number, o: Emission): void;
   ripple(x: number, z: number, size?: number, life?: number): void;
@@ -151,6 +197,7 @@ export type Realm = {
   grassNear(at: Point, r: number, pred?: (i: number, j: number) => boolean): [number, number] | null;
   computeReach(): void;
   blockTile(i: number, j: number): void;
+  freeTile(i: number, j: number): void;
   plant(i: number, j: number, grow: number): Tree | null;
   bloomTree(t: Tree, untilClock: number): void;
   shakeTree(t: Tree, seconds: number): void;
@@ -192,12 +239,12 @@ export type Realm = {
   flash(x: number, y: number, z: number, color: string, power: number): void;
   shake(power: number): void;
   setOmen(strength: number): void;
+  setPace(speed: 0 | 1 | 2 | 4 | 8): void;
   cine(seconds: number, half: number, x?: number, z?: number, track?: Point | null): void;
   endCine(): void;
-  swoop(): void;
 
-  onTap: ((clientX: number, clientY: number) => boolean) | null;
-  cardLines: ((m: Meeple) => string)[];
+  describers: ((x: number, z: number) => { title: string; note: string; lines: string[]; color: string } | null)[];
+  greet: (m: Meeple) => void;
   greeting: (m: Meeple) => string;
 
   on(kind: 'sim', fn: (dt: number) => void): void;
@@ -206,6 +253,10 @@ export type Realm = {
   on(kind: 'meeple', fn: (m: Meeple) => void): void;
   on(kind: 'bond', fn: (a: Meeple, b: Meeple) => void): void;
   on(kind: 'built', fn: (b: Building) => void): void;
+  on(kind: 'death', fn: (m: Meeple, cause: Fate, by?: Meeple | string) => void): void;
+  on(kind: 'razed', fn: (b: Building, how: Fate, by?: Clan | string) => void): void;
+  on(kind: 'clanfall', fn: (clan: Clan) => void): void;
+  on(kind: 'look', fn: (at: Point | null) => void): void;
 
   readonly clock: number;
   readonly day: number;

@@ -63,7 +63,7 @@ export const zealot: NatureVoice = {
     ],
     raid: [
       'Stand firm. They have swords, but we have a procession.',
-      'Bones without souls and, now that they have the pie, without shame.',
+      'Men without mercy and, now that they have the pie, without shame.',
       'I shall smite them with the ladle. It has been blessed for this.',
     ],
     awe: [
@@ -90,16 +90,4 @@ export const zealot: NatureVoice = {
     titan: ['Kneel. Kneel further back. Kneel much further back.'],
     dragon: ['The deep has opened its eye. I knew that pond was holy.'],
   },
-  wishes: {
-    storm: ['Let the heavens open. I have washed my hair in readiness.'],
-    bloom: ['Raise up the wood, that I may kneel in it and get acorns in my robe.'],
-    meteor: ['Hurl down a stone of fire. I have marked the spot with a respectful cross.'],
-    champions: ['Send the golden host. I have swept the landing place and chalked a ring.'],
-    titan: ['Raise the Stone One, that I might kneel at a truly demanding height.'],
-    dragon: ['Let the deep one rise. I have prepared a hymn, and a longer hymn.'],
-  },
-  thanks: [
-    'Thank you. I have knelt so hard that I have left a mark on the road.',
-    'I shall tell them all. I have already told them. I shall tell them louder.',
-  ],
 };

@@ -1,11 +1,13 @@
-import './god/god.css';
+import './view/view.css';
 import { createAudio } from './audio/index.ts';
-import { playOpening } from './god/opening.ts';
-import { beginReign, type Reign } from './god/reign.ts';
+import { createAvatars } from './avatars/index.ts';
+import { playOpening } from './view/opening.ts';
+import { connectSound } from './view/soundSwitch.ts';
+import { beginWorld, type World } from './world.ts';
 
 declare global {
   interface Window {
-    __mt?: { reign?: Reign };
+    __mt?: { world?: World };
   }
 }
 
@@ -13,7 +15,9 @@ const realm = window.__realm;
 
 if (realm) {
   const audio = createAudio();
-  const reign = beginReign(realm, audio);
-  playOpening(realm, () => reign.toggleSound(true));
-  if (window.__mt) window.__mt.reign = reign;
+  createAvatars(realm);
+  const world = beginWorld(realm, audio);
+  playOpening(realm);
+  connectSound(realm, audio);
+  if (window.__mt) window.__mt.world = world;
 }

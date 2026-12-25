@@ -69,14 +69,14 @@ export function planFlight(lake: { x: number; z: number }, azimuth: number): Fli
   };
 }
 
-export const distanceShrink = (plan: FlightPlan, along: number): number => 1 - 0.72 * ramp(along, plan.hearth + 10, plan.track.length);
+export const distanceShrink = (plan: { hearth: number; track: Pick<Track, 'length'> }, along: number): number => 1 - 0.72 * ramp(along, plan.hearth + 10, plan.track.length);
 
 export function girth(u: number): number {
   if (u < 0.2) return mix(0.4, 0.66, ramp(u, 0.02, 0.2));
   return 0.07 + 0.59 * (1 - ((u - 0.2) / 0.8) ** 1.15);
 }
 
-export function bodySpot(track: Track, head: number, u: number, length: number, scale: number, t: number, out: Spot): void {
+export function bodySpot(track: Pick<Track, 'at' | 'headingAt' | 'upAt'>, head: number, u: number, length: number, scale: number, t: number, out: Spot): void {
   const s = head - u * length * scale;
   track.headingAt(s, out);
   const hx = out.x, hy = out.y, hz = out.z;

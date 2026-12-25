@@ -1450,7 +1450,8 @@ const BT = {
   statue: { size: 1, cost: { wood: 0, stone: 8 }, work: 18, cap: 0, label: 'star crystal' },
   pen: { size: 2, cost: { wood: 4, stone: 0 }, work: 9, cap: 0, label: 'beast pen' },
 };
-let buildings = []; const structures = [];
+let buildings = []; const structures = [], chores = [], claims = [];
+const plans = { choose: () => null, lean: () => 0, street: () => null, label: () => null, larder: () => 0 };
 const PLAZA = new Set(['well', 'stall', 'fountain', 'statue']);
 const WIN_DAY = new THREE.Color('#9fc4d4'), WIN_DARK = new THREE.Color('#4a4038'), WIN_LIT = new THREE.Color('#ffd772');
 function winBox(b, w, h, x, y, z, side) {
@@ -1750,7 +1751,7 @@ const BUILD = {
 
 let bldId = 0;
 function createBuilding(type, i0, j0, o, entry, street, instant) {
-  const T = BT[type], s = T.size;
+  const T = { ...BT[type], label: plans.label(type, here) || BT[type].label }, s = T.size;
   const b = { id: ++bldId, type, T, i0, j0, size: s, o, entry, street, prog: instant ? 1 : 0, done: !!instant, delivered: { wood: 0, stone: 0 }, pending: { wood: 0, stone: 0 }, builders: 0, residents: [], occupants: 0, doorT: 0, smokeT: rr(0, 1), zzzT: rr(0, 4) };
   b.cx = wx(i0) + (s - 1) / 2; b.cz = wz(j0) + (s - 1) / 2;
   b.g = new THREE.Group(); b.g.userData.bld = b; b.g.position.set(b.cx, 0, b.cz); b.g.rotation.y = o * Math.PI / 2; scene.add(b.g);
@@ -2097,7 +2098,7 @@ function* rChop(m, t) {
     if (occRef[id(t.i, t.j)] === t) { occ[id(t.i, t.j)] = O_NONE; occRef[id(t.i, t.j)] = null; }
     for (const b of buildings) if (!b.done && b.trees.includes(t)) setStage(b);
     setTool(m, null); setCarry(m, 'log'); m.tally.trees++;
-    yield* deliver(m, 'wood', 1);
+    yield* deliver(m, 'wood', chance(0.7) ? 2 : 1);
   } finally { t.res = 0; inflight.wood--; setTool(m, null); if (m.carry === 'log') setCarry(m, null); }
 }
 function* rMine(m, r) {
@@ -2120,8 +2121,8 @@ function* rMine(m, r) {
       if (r.amt <= 0) { r.gone = true; occ[id(r.i, r.j)] = O_NONE; occRef[id(r.i, r.j)] = null; emit(r.x, 0.2, r.z, { n: 14, color: ['#a4a1ab', '#86838e', '#c3c6cf'], v: 1.3, vy: [1, 2], size: 0.07, life: [0.5, 1] }); }
       rockMatrix(r);
     }
-    setTool(m, null); setCarry(m, 'stone'); m.tally.stone++;
-    yield* deliver(m, 'stone', 1);
+    setTool(m, null); setCarry(m, 'stone'); m.tally.stone++; const lucky = chance(0.22);
+    yield* deliver(m, 'stone', chance(0.45) ? 2 : 1); if (lucky) stock.ore++;
   } finally { r.res = 0; inflight.stone--; setTool(m, null); if (m.carry === 'stone') setCarry(m, null); }
 }
 function* rHaul(m, b, res) {
@@ -3167,7 +3168,7 @@ function findWork(m) {
   if (stock.stone + inflight.stone < needS + 4 + Math.min(6, plannedRoads.size / 3)) { const r = nearestRock(m); if (r) { const t = r[0]; c.push({ s: 7 + rb('miner') * 1.3 - r[1] * 0.05, go: () => { if (!t.quarry) t.res = m.id; return rMine(m, t); } }); } }
   for (const f of buildings) {
     if (f.type !== 'field' || !f.done || f.worker) continue;
-    if (f.grow >= 1 && stock.food < 12 + meeples.length) c.push({ s: 10 + rb('farmer') + (stock.food < meeples.length / 3 ? 4 : 0) - D(f.cx, f.cz) * 0.05, go: () => { f.worker = m.id; return rField(m, f, true); } });
+    if (f.grow >= 1 && stock.food < 12 + meeples.length + plans.larder(here)) c.push({ s: 10 + rb('farmer') + (stock.food < meeples.length / 3 ? 4 : 0) - D(f.cx, f.cz) * 0.05, go: () => { f.worker = m.id; return rField(m, f, true); } });
     else if (f.tend <= 0 && f.grow > 0.05) c.push({ s: 5 + rb('farmer') * 1.5 - D(f.cx, f.cz) * 0.05, go: () => { f.worker = m.id; return rField(m, f, false); } });
   }
   if (stock.food < 10 + meeples.length / 2) { const fg = nearestForage(m); if (fg) { const it = fg[0]; c.push({ s: 6 + rb('farmer') - fg[1] * 0.05, go: () => { it.res = m.id; return rForage(m, it); } }); } }
@@ -3179,6 +3180,7 @@ function findWork(m) {
     if (rb_) c.push({ s: 6 + rb('builder') - rd * 0.05, go: () => { rb_.reroofing = m.id; return rReroof(m, rb_); } });
   }
   if (meeples.length >= 16 && benches.length < meeples.length / 5 && stock.wood - reserved.wood >= 2) c.push({ s: 4.5 + rb('builder') * 0.5, go: () => rBench(m) });
+  for (const ask of chores) ask(m, (s, go) => c.push({ s, go }));
   if (!c.length) return null;
   let best = null, bs = -1e9; for (const x of c) { const s = x.s + rnd() * 2.5; if (s > bs) { bs = s; best = x; } }
   return best.go();
@@ -3481,7 +3483,7 @@ function freeForBuild(i, j) {
   const k = id(i, j); if (road[k] || ground[k] === G_WATER || turf[k] !== here.id) return false;
   const o = occ[k]; return (o === O_NONE || o === O_TREE) && !nearQuarry(i, j);
 }
-function findSpot(size, pref) {
+function findSpot(size, pref, type) {
   const cands = [];
   const lim = 7 + buildings.length * 0.55;
   for (let k = 0; k < N * N; k++) {
@@ -3498,7 +3500,7 @@ function findSpot(size, pref) {
         if (!ok) continue;
         const cx = i0 + (size - 1) / 2 - FIRE.i, cz = j0 + (size - 1) / 2 - FIRE.j, dist = Math.hypot(cx, cz);
         if (dist > lim && pref !== 'out') continue;
-        const s = (pref === 'out' ? Math.abs(dist - 12) : dist) + treesN * 1.5 + rnd() * 3 + (road[k] === 1 ? 1.5 : 0);
+        const s = (pref === 'out' ? Math.abs(dist - 12) : dist) + treesN * 1.5 + rnd() * 3 + (road[k] === 1 ? 1.5 : 0) + plans.lean(here, type, cx, cz);
         cands.push({ s, i0, j0, o: (d + 2) % 4, entry: { i: r0, j: r1 }, street: roadName[k] });
       }
     }
@@ -3567,9 +3569,9 @@ function planRoad() {
     const k = pick(tiles), i = k % N, j = Math.floor(k / N);
     const nb = []; for (let d = 0; d < 4; d++) if (roadAt(i + DIRS[d][0], j + DIRS[d][1])) nb.push(d);
     let d, straight = false;
-    if (nb.length === 1 && chance(0.6)) { d = (nb[0] + 2) % 4; straight = road[k] !== 3; } else d = ri(0, 3);
+    const ways = plans.street(here); if (nb.length === 1 && chance(ways ? ways.straight : 0.6)) { d = (nb[0] + 2) % 4; straight = road[k] !== 3; } else d = ri(0, 3);
     const [dx, dz] = DIRS[d]; if (roadAt(i + dx, j + dz)) continue;
-    const len = ri(3, 7), path = [];
+    const len = ways ? ri(ways.least, ways.most) : ri(3, 7), path = [];
     for (let s = 1; s <= len; s++) {
       const a = i + dx * s, b = j + dz * s; if (a < 2 || b < 2 || a > N - 3 || b > N - 3) break;
       const kk = id(a, b); if (road[kk] || turf[kk] !== here.id) break;
@@ -3588,7 +3590,7 @@ function planRoad() {
   }
   return false;
 }
-const countB = t => buildings.filter(b => b.type === t).length;
+const countB = t => buildings.filter(b => b.type === t && !b.outpost).length;
 function homeCap() { let c = 0; for (const b of buildings) c += b.T.cap; return c; }
 const ROOF_REST = 12;
 function rebuildHome() {
@@ -3606,6 +3608,7 @@ function chooseType() {
   const pop = meeples.length, cap = homeCap();
   if (stock.food < pop && countB('field') < Math.ceil(pop / 4) + 1 && !buildings.some(b => b.type === 'field' && !b.done)) return 'field';
   if (cap < Math.max(MAXPOP, pop) && (cap < pop + 2 || chance(0.4))) return pop >= 8 && chance(0.45) ? 'house' : 'cottage';
+  const own = plans.choose(here); if (own) return own;
   const o = [];
   if (countB('field') < Math.ceil(pop / 5)) o.push('field');
   if (pop >= 5 && countB('well') < Math.floor(pop / 10) + 1) o.push('well');
@@ -3645,7 +3648,7 @@ function planTick() {
   if (plannedRoads.size === 0 && chance(0.2)) planRoad();
   if (active >= Math.min(4, 1 + Math.floor(meeples.length / 7))) return;
   const type = chooseType(); if (!type) return;
-  const spot = findSpot(BT[type].size, type === 'field' || type === 'windmill' || type === 'pen' ? 'out' : 'in');
+  const spot = findSpot(BT[type].size, type === 'field' || type === 'windmill' || type === 'pen' ? 'out' : 'in', type);
   if (!spot) { if (plannedRoads.size < 14) planRoad(); return; }
   const b = createBuilding(type, spot.i0, spot.j0, spot.o, spot.entry, spot.street || 'the Hearth');
   logEvent(`Plans drawn for ${an(b.T.label)} ${b.T.label} on <b>${b.street}</b>.`);
@@ -4824,12 +4827,31 @@ const leads = () => here === (clans.find(c => !c.fallen) || clans[0]);
 function within(clan, fn) { const was = here; enter(clan); try { return fn(clan); } finally { if (was) enter(was); } }
 function each(fn) { const was = here; for (const c of clans) if (!c.fallen) { enter(c); fn(c); } if (was) enter(was); }
 function drawTurf() {
-  for (let k = 0; k < N * N; k++) { let own = -1, near = 1e9; for (const c of clans) if (!c.fallen) { const d = Math.hypot(k % N - c.i, Math.floor(k / N) - c.j); if (d < near) { near = d; own = c.id; } } turf[k] = own; }
+  for (let k = 0; k < N * N; k++) { let own = -1, near = 1e9; for (const c of clans) if (!c.fallen) { const d = Math.hypot(k % N - c.i, Math.floor(k / N) - c.j); if (d < near) { near = d; own = c.id; } }
+    let held = 1e9; for (const c of claims) { const d = Math.hypot(k % N - c.i, Math.floor(k / N) - c.j); if (d < c.radius && d < held) { held = d; own = c.clan.id; } }
+    turf[k] = own; }
+}
+function cede(b, to) {
+  if (b.clan === to || b.scrapped) return;
+  within(b.clan, () => {
+    for (const m of people) if (m.inside === b) { if (m.co) m.co.return(); m.co = null; m.inside = null; m.x = b.doorWorld.x; m.z = b.doorWorld.z; m.g.visible = true; }
+    for (const m of [...b.residents]) m.home = null; b.residents.length = 0; b.occupants = 0;
+    buildings.splice(buildings.indexOf(b), 1);
+  });
+  b.clan = to; within(to, () => { buildings.push(b); refit(b); computeReach(); });
+}
+function refit(b) {
+  for (const p of b.glowPools || []) setPool(p, 0);
+  within(b.clan, () => { b.T = { ...b.T, label: plans.label(b.type, b.clan) || BT[b.type].label }; b.door = b.spin = b.flag = b.chimney = b.dry = b.glowPools = null; rebuild(b); });
+}
+function beatTrack(i, j, name) {
+  const k = id(i, j); if (!inb(i, j) || road[k] || ground[k] !== G_GRASS || (occ[k] !== O_NONE)) return;
+  road[k] = 4; roadName[k] = name; redrawAround(i, j);
 }
 function foundClan(id_, home, heraldry) {
   leave();
   const { i, j } = home, c = { id: id_, name: heraldry.name, temper: heraldry.temper, livery: heraldry.livery, roofs: heraldry.roofs, i, j, fallen: false };
-  here = c; stock = { wood: 6, stone: 4, food: 4, crystal: 0 }; reserved = { wood: 0, stone: 0, food: 0 }; lamps = []; buildings = []; meeples = []; reach = new Uint8Array(N * N); plannedRoads = new Set(); inflight = { wood: 0, stone: 0 }; streetsDone = new Set(); benches = [];
+  here = c; stock = { wood: 6, stone: 4, food: 4, crystal: 0, ore: 0, arms: 0 }; reserved = { wood: 0, stone: 0, food: 0 }; lamps = []; buildings = []; meeples = []; reach = new Uint8Array(N * N); plannedRoads = new Set(); inflight = { wood: 0, stone: 0 }; streetsDone = new Set(); benches = [];
   watch = { day: 0, m: null, seen: new Set() }; ring = { day: 0, n: 0, ang: 0 }; tonight = { day: 0, musician: null, storyteller: null }; wedding = null; brew = null; pledgeLogged = lampDay = rankIdx = festivalAnnounced = rocketT = 0; lastLamplighter = ''; planT = 2 + id_; reachT = id_ * 0.3; birthT = 6; skyLampT = 2; hungryLogged = fullLogged = false;
   for (let a = -6; a <= 6; a++) { road[id(i + a, j)] = 2; roadName[id(i + a, j)] = `${c.name} Road`; }
   for (let b = -5; b <= 5; b++) { road[id(i, j + b)] = 2; roadName[id(i, j + b)] = newStreet(); }
@@ -4969,6 +4991,7 @@ function dawn() {
   const need = Math.ceil(meeples.length / 3), eat = Math.min(stock.food, need); stock.food -= eat; updPile();
   if (eat < need && !hungryLogged) { hungryLogged = true; logEvent(`The pantry in ${here.name} is bare.`); }
   else if (eat >= need) hungryLogged = false;
+  here.unfed = eat < need * 0.6 ? (here.unfed || 0) + 1 : 0;
   planWedding(); dogTick(); wildlifeTick();
   const newElders = meeples.filter(m => !m.elder && m.age >= 1 && dayN - m.since >= YEAR * 2);
   newElders.forEach(makeElder);
@@ -5099,6 +5122,8 @@ const realm = {
   rnd, rr, ri, pick, chance, clamp, lerp, smooth, hash, wx, wz, tI, tJ, inb, esc, plainKey, andList,
   part, boxG, cylG, spire, warBanner, crystals, mat: M, glow: glowToon, bake: bakeStatic, fuse,
   emit, ripple, emote, worldEmote, after, addPool, setPool,
+  plans, chores, claims, drawTurf, cede, refit, tread: beatTrack, draft: (type, spec, model) => { if (spec) BT[type] = spec; BUILD[type] = model; }, build: createBuilding,
+  mason: { window: winBox, door: addDoor, gable, path: pathStones, rack: weaponRack, barrel, crate, sack, hide: hideTex, shade },
   passable, astar, nearestReached, openGrass, reached: (i, j) => inb(i, j) && reach[id(i, j)] === 1, isWater: (x, z) => isWet(x, z), grassNear, computeReach, blockTile: (i, j) => { occ[id(i, j)] = O_DECO; computeReach(); }, freeTile: (i, j) => { if (occ[id(i, j)] !== O_DECO) return; occ[id(i, j)] = O_NONE; computeReach(); },
   plant: (i, j, grow) => { const t = addTree(i, j, grow); if (t) animTrees.add(t); return t; }, bloomTree: (t, until) => { t.bloom = until; paintTree(t, seasonNow()); }, shakeTree: (t, s) => { t.shake = s; animTrees.add(t); }, repaintTree: t => { if (t.state !== 'gone') paintTree(t, seasonNow()); },
   wait, walkTo, walkNear, moveTo, goOut, enterB, doAct, claim, faceTo, setTool, setCarry, bond, bondOf,

@@ -28,6 +28,12 @@ describe('describing people', () => {
 });
 
 describe('describing buildings and places', () => {
+  it('lets a working building speak for itself once it is finished', () => {
+    const smithy = building({ type: 'smithy', report: () => ['3 sets of arms on the rack'] });
+    expect(describeBuilding(smithy).lines).toEqual(['3 sets of arms on the rack']);
+    expect(describeBuilding({ ...smithy, done: false, delivered: { wood: 0, stone: 1 } }).lines).toEqual(['Being built. Still needs 3 wood']);
+  });
+
   it('says what a building site is waiting for', () => {
     expect(describeBuilding(building({ done: false, delivered: { wood: 1, stone: 0 } })).lines).toEqual(['Being built. Still needs 2 wood and 1 stone']);
     expect(describeBuilding(building({ done: false, delivered: { wood: 3, stone: 1 }, prog: 0.42 })).lines).toEqual(['Being built, 42% done']);

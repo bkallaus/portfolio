@@ -50,6 +50,11 @@ export function createScout(realm: Realm, { war, works }: Hooks) {
       case 'unleashed':
         breakNews(`unleashed:${headline.clan.id}`, 'wonder', 94, 10, 35, at ?? siteOf(headline.clan));
         break;
+      case 'seized': {
+        const { building } = headline;
+        breakNews(`seized:${building.id}`, 'collapse', building.type === 'hall' ? 84 : 58, 8, 24, { x: building.cx, z: building.cz });
+        break;
+      }
       case 'clanfall':
         breakNews(`fall:${headline.clan.id}`, 'fall', 97, 10, 24, at ?? hearthOf(headline.clan));
         break;
@@ -80,7 +85,7 @@ export function createScout(realm: Realm, { war, works }: Hooks) {
       .filter((clan) => !clan.fallen)
       .map((clan) => {
         const at = hearthOf(clan);
-        const homes = realm.buildings.filter((building) => building.clan === clan);
+        const homes = realm.buildings.filter((building) => building.clan === clan && !building.outpost);
         const spread = Math.max(9, ...homes.map((home) => apart({ x: home.cx, z: home.cz }, at) + home.size));
         return { key: `town:${clan.id}`, kind: 'town', importance: 28, half: Math.min(13, spread * 0.82 + 1.5), where: () => (clan.fallen ? null : at) };
       });

@@ -1,6 +1,7 @@
 import type { Undertaking } from './clans/creations.ts';
 import type { Stance } from './clans/feud.ts';
 import type { Building, Clan, Meeple, Point } from './realm.ts';
+import type { Company } from './war/company.ts';
 
 export type MiracleKind = 'storm' | 'bloom' | 'meteor' | 'champions' | 'titan' | 'dragon';
 
@@ -92,6 +93,8 @@ export type Headline =
   | { kind: 'rising'; clan: Clan; stage: number; sight: string }
   | { kind: 'finished'; clan: Clan; name: string }
   | { kind: 'unleashed'; clan: Clan; against: Clan; name: string }
+  | { kind: 'seized'; building: Building; by: Clan; from: Clan }
+  | { kind: 'battle'; by: Clan; on: Clan }
   | { kind: 'clanfall'; clan: Clan; by: Clan | null };
 
 export type Herald = (news: Headline, at?: Point & { half?: number }) => void;
@@ -99,6 +102,8 @@ export type Herald = (news: Headline, at?: Point & { half?: number }) => void;
 export type War = {
   readonly fighting: boolean;
   readonly front: (Point & { heat: number }) | null;
+  readonly campaigns: readonly Company[];
+  danger(at: Point, clan: Clan): boolean;
   stance(a: Clan, b: Clan): Stance;
   strength(clan: Clan): number;
   foesNear(x: number, z: number, radius: number, of: Clan): Combatant[];

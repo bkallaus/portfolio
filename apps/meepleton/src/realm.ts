@@ -18,6 +18,19 @@ export type Clan = {
   readonly i: number;
   readonly j: number;
   readonly fallen: boolean;
+  unfed?: number;
+};
+
+export type Goods = { wood: number; stone: number; food: number; crystal: number; ore: number; arms: number };
+export type Spec = { size: 1 | 2; cost: { wood: number; stone: number }; work: number; cap: number; label: string };
+export type Claim = { i: number; j: number; radius: number; clan: Clan };
+export type Offer = (score: number, go: () => Routine) => void;
+export type Plans = {
+  choose(clan: Clan): string | null;
+  lean(clan: Clan, type: string, di: number, dj: number): number;
+  street(clan: Clan): { straight: number; least: number; most: number } | null;
+  label(type: string, clan: Clan): string | null;
+  larder(clan: Clan): number;
 };
 
 export type Fate = 'blade' | 'fire' | 'crushed' | 'lightning' | 'age' | 'bones';
@@ -42,7 +55,36 @@ export type Building = {
   grow?: number;
   roofTop?: number;
   occupants: number;
+  outpost?: boolean;
+  report?(): string[];
   T: { cap: number; label: string; cost: { wood: number; stone: number } };
+};
+
+export type Frame = Building & {
+  W: Three.Group;
+  R: Three.Group;
+  D: Three.Group;
+  winMat: Three.Material;
+  frame?: string;
+  wallH: number;
+  roofTop: number;
+  tileRoof?: boolean;
+  chimney?: Three.Vector3;
+  glowSpots?: [number, number, number, string][];
+  spin?: Three.Group;
+};
+
+export type Mason = {
+  window(b: Frame, w: number, h: number, x: number, y: number, z: number, side?: boolean): Three.Mesh;
+  door(b: Frame, w: number, h: number, z: number, double: boolean, y?: number): void;
+  gable(parent: Three.Object3D, halfWidth: number, halfDepth: number, h: number, roof: string, wall: string, turn?: number, x?: number, y?: number, z?: number): Three.Group;
+  path(b: Frame, z: number, n: number): void;
+  rack(parent: Three.Object3D, x: number, z: number): void;
+  barrel(parent: Three.Object3D, x: number, z: number, y?: number): void;
+  crate(parent: Three.Object3D, x: number, z: number, y?: number, size?: number, fill?: string): void;
+  sack(parent: Three.Object3D, x: number, z: number): void;
+  hide(color: string): Three.Material;
+  shade(color: string, by: number): string;
 };
 
 export type Meeple = Point & {
@@ -129,7 +171,7 @@ export type Realm = {
   size: 'Small' | 'Medium' | 'Large';
   reduced: boolean;
   gold: string;
-  readonly stock: { wood: number; stone: number; food: number; crystal: number };
+  readonly stock: Goods;
   readonly clans: readonly Clan[];
   readonly here: Clan;
   veins: readonly (Point & { i: number; j: number })[];
@@ -187,6 +229,17 @@ export type Realm = {
   after(seconds: number, fn: () => void): void;
   addPool(x: number, z: number, size: number, color: string): Pool | null;
   setPool(pool: Pool | null, strength: number): void;
+
+  readonly plans: Plans;
+  readonly chores: ((m: Meeple, offer: Offer) => void)[];
+  readonly claims: Claim[];
+  readonly mason: Mason;
+  drawTurf(): void;
+  draft(type: string, spec: Spec | null, model: (b: Frame) => void): void;
+  build(type: string, i0: number, j0: number, turn: number, entry: { i: number; j: number }, street: string, instant?: boolean): Building;
+  refit(b: Building): void;
+  cede(b: Building, to: Clan): void;
+  tread(i: number, j: number, name: string): void;
 
   passable(i: number, j: number): boolean;
   reached(i: number, j: number): boolean;

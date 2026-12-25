@@ -1,4 +1,6 @@
 import { wrathDamage } from '../battle/wrath.ts';
+import type { Frontier } from '../land/frontier.ts';
+import { BEACON_HEIGHT } from '../towns/models.ts';
 import { doctrineFor } from '../clans/doctrine.ts';
 import type { Blow } from '../clans/ruin.ts';
 import type { GreatWorks, Herald, MiracleKind, Stage, War } from '../contracts.ts';
@@ -15,9 +17,11 @@ import { fervour } from './outlook.ts';
 import { createPuffs } from './puffs.ts';
 import { createRubble } from './rubble.ts';
 import { STATS } from './ranks.ts';
+import { createScouts } from './scouts.ts';
 import { createTown } from './town.ts';
 import { createWalls } from './walls.ts';
 import { createWays } from './ways.ts';
+import { createYards } from './yards.ts';
 
 const WRATH: Record<MiracleKind, { fate: Fate; blow: Blow | null; force: number }> = {
   storm: { fate: 'lightning', blow: 'torch', force: 4 },
@@ -30,11 +34,12 @@ const WRATH: Record<MiracleKind, { fate: Fate; blow: Blow | null; force: number 
 const HARSH = 2.6;
 const HEAT_AT = 10;
 const CALMING = 5;
+const WARY = 9;
 
-export function createWar(realm: Realm, stage: Pick<Stage, 'sfx'>, works: GreatWorks, herald: Herald): War {
+export function createWar(realm: Realm, stage: Pick<Stage, 'sfx'>, works: GreatWorks, frontier: Frontier, herald: Herald): War {
   const link: { field: Field | null } = { field: null };
   const armoury = createArmoury(realm);
-  const roster = createRoster(realm, armoury.arm, armoury.disarm);
+  const roster = createRoster(realm, armoury.arm, armoury.disarm, (clan) => field.yards.has(clan, 'infirmary'));
   const walls = createWalls(realm, link);
   const flames = createFlames(realm);
   const hearths = new Map<Clan, Point>(realm.clans.map((clan) => [clan, { x: realm.wx(clan.i), z: realm.wz(clan.j) }]));
@@ -57,7 +62,7 @@ export function createWar(realm: Realm, stage: Pick<Stage, 'sfx'>, works: GreatW
   });
 
   const field = {
-    realm, works, herald, roster, walls, armoury, arrows, flames,
+    realm, works, herald, frontier, roster, walls, armoury, arrows, flames,
     companies: [],
     sfx: (name, power) => stage.sfx(name, power),
     ways: createWays(realm, walls),
@@ -69,13 +74,14 @@ export function createWar(realm: Realm, stage: Pick<Stage, 'sfx'>, works: GreatW
     zeal: () => fervour(realm.day),
     threatened(at, clan, radius) {
       for (const company of field.companies) {
-        if (company.clan === clan || company.stage === 'muster' || !council.hostile(clan, company.clan)) continue;
+        if (company.clan === clan || company.stage === 'muster' || company.stage === 'lurk' || ((company.order === 'prey' || company.order === 'waylay') && company.stage === 'march') || !council.hostile(clan, company.clan)) continue;
         for (const f of company.members) if (f.fit && Math.abs(f.x - at.x) < radius && Math.abs(f.z - at.z) < radius && gap(f, at) < radius) return true;
       }
       return false;
     },
   } as Field;
   link.field = field;
+  field.yards = createYards(field);
   field.town = createTown(field);
   field.graves = createGraves(field);
 
@@ -88,6 +94,7 @@ export function createWar(realm: Realm, stage: Pick<Stage, 'sfx'>, works: GreatW
     },
   );
   const council = createCouncil(field, companies);
+  const scouts = createScouts(field);
 
   const front = { x: 0, z: 0, heat: 0 };
   let survey = 0;
@@ -106,6 +113,7 @@ export function createWar(realm: Realm, stage: Pick<Stage, 'sfx'>, works: GreatW
   realm.on('razed', (b, how, by) => {
     if (!field.town.razed(b, how, by)) return;
     council.burnt();
+    if (b.done) field.yards.burned(b);
     const culprit = by && typeof by !== 'string' ? by : null;
     if (culprit && culprit !== b.clan && !culprit.fallen && !b.clan.fallen) council.feud.slight(culprit.id, b.clan.id, 'siege');
     if (!b.clan.fallen) herald({ kind: 'razed', building: b, clan: b.clan, by: culprit }, { x: b.cx, z: b.cz });
@@ -149,6 +157,10 @@ export function createWar(realm: Realm, stage: Pick<Stage, 'sfx'>, works: GreatW
     get front() {
       return front.heat > 0.02 ? front : null;
     },
+    get campaigns() {
+      return field.companies;
+    },
+    danger: (at, clan) => field.threatened(at, clan, WARY),
     stance: (a, b) => council.feud.stance(a.id, b.id),
     strength: council.strength,
     foesNear(x, z, radius, of) {
@@ -179,6 +191,8 @@ export function createWar(realm: Realm, stage: Pick<Stage, 'sfx'>, works: GreatW
     },
     sim(dt) {
       field.ways.refresh();
+      field.yards.sim(dt);
+      scouts.sim(dt, council.sighted);
       council.sim(dt);
       companies.sim(dt);
       arrows.sim(dt);
@@ -203,6 +217,12 @@ export function createWar(realm: Realm, stage: Pick<Stage, 'sfx'>, works: GreatW
       field.graves.update(dt);
       walls.update(dt);
       arrows.update(now);
+      for (const post of frontier.outposts) {
+        if (post.lit <= 0 || post.kind !== 'watch' || !post.b?.done) continue;
+        for (let k = 0; k < 3; k++) flames.lick(post.x + (k - 1) * 0.08, BEACON_HEIGHT, post.z + (k % 2) * 0.06, 0.55 - k * 0.09, post.i + k);
+        flames.shine(post.x, BEACON_HEIGHT + 0.3, post.z, 3.4, 0.3 + realm.nightF * 0.5);
+        flames.pool(post.x, post.z, 7, 0.4 * realm.nightF);
+      }
       field.puffs.update(dt);
       flames.end();
     },

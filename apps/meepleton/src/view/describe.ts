@@ -43,6 +43,7 @@ function stateOf(b: Works): string[] {
     if (short.length) return [`Being built. Still needs ${listed(short)}`];
     return [`Being built, ${Math.round((b.prog ?? 0) * 100)}% done`];
   }
+  if (b.report) return b.report();
   if (b.type === 'field') {
     const crop = capital(b.crop === 'rice' ? 'silverreed' : (b.crop ?? 'crops'));
     return [(b.grow ?? 0) >= 1 ? `${crop}, ready to harvest` : `${crop}, ${Math.round((b.grow ?? 0) * 100)}% grown`];

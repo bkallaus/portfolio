@@ -1,16 +1,19 @@
 import type { Audio, Stage, War } from './contracts.ts';
 import type { Realm } from './realm.ts';
+import { createFrontier } from './land/frontier.ts';
 import { createGreatWorks } from './creations/index.ts';
 import { createSaga } from './saga/index.ts';
 import { createSouls } from './souls/index.ts';
+import { planTowns } from './towns/index.ts';
 import { hangBrokenWorld } from './view/heavens.ts';
 import { openLookWindow } from './view/lookWindow.ts';
 import { createWar } from './war/index.ts';
 
 export function beginWorld(realm: Realm, audio: Audio) {
-  const paintHeavens = hangBrokenWorld(realm);
-  const souls = createSouls(realm, (id, words) => audio.babble(id, words));
   let war: War | null = null;
+  const paintHeavens = hangBrokenWorld(realm);
+  planTowns(realm, (clan) => realm.clans.some((other) => other !== clan && !other.fallen && war?.stance(clan, other) === 'war'));
+  const souls = createSouls(realm, (id, words) => audio.babble(id, words));
   let works: ReturnType<typeof createGreatWorks> | null = null;
   const saga = createSaga(realm, souls, { war: () => war, works: () => works });
 
@@ -20,7 +23,8 @@ export function beginWorld(realm: Realm, audio: Audio) {
     smite: (x, z, radius, how, spare = null) => war?.smite(x, z, radius, how, spare) ?? 0,
   };
   const creations = createGreatWorks(realm, stage, saga.herald);
-  const conflict = createWar(realm, stage, creations, saga.herald);
+  const frontier = createFrontier(realm, saga.herald, { danger: (at, clan) => war?.danger(at, clan) ?? false });
+  const conflict = createWar(realm, stage, creations, frontier, saga.herald);
   works = creations;
   war = conflict;
 
@@ -32,12 +36,14 @@ export function beginWorld(realm: Realm, audio: Audio) {
   realm.on('sim', (dt) => {
     conflict.sim(dt);
     creations.sim(dt);
+    frontier.sim(dt);
     souls.sim(dt);
     saga.sim(dt);
   });
   realm.on('frame', (dt, raw, now) => {
     conflict.update(dt, raw, now);
     creations.update(dt, raw, now);
+    frontier.update(dt, now);
     souls.update(raw, now);
     saga.update(dt, raw, now);
     paintHeavens();
@@ -54,7 +60,7 @@ export function beginWorld(realm: Realm, audio: Audio) {
     });
   });
 
-  return { war: conflict, works: creations, souls, saga };
+  return { war: conflict, works: creations, frontier, souls, saga };
 }
 
 export type World = ReturnType<typeof beginWorld>;

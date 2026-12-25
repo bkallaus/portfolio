@@ -78,6 +78,9 @@ describe('what is on a mind', () => {
 
   it('recognises what a meeple is doing', () => {
     expect(activityOf('Felling a pine')).toBe('fell');
+    expect(activityOf('Hauling a cart home from the iron delve')).toBe('cart');
+    expect(activityOf('Hauling wood to the smithy')).toBe('haul');
+    expect(activityOf('Watching for Skarn, and eating a pie')).toBe('scout');
     expect(activityOf('Building a snowman')).toBe('snowman');
     expect(activityOf('Building the tavern on Hammerfall')).toBe('build');
     expect(activityOf("Riding on Hilda's shoulders")).toBe('ride');

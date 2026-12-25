@@ -22,12 +22,11 @@ export const STATS: Record<Rank, Stats> = {
   folk: { hp: 4, harm: 0.9, reach: 0.55, pace: 1, rest: 1.4, block: 0.02, shove: 0.02, order: 5 },
 };
 
-const CALLING: Record<Meeple['role'], Rank> = { miner: 'shield', woodcutter: 'axe', farmer: 'spear', builder: 'bow' };
-const BOWS = 0.34;
+export const CALLING: Record<Meeple['role'], Rank> = { miner: 'shield', woodcutter: 'axe', farmer: 'spear', builder: 'bow' };
 
-export function enrol(roles: readonly Meeple['role'][]): Rank[] {
+export function enrol(roles: readonly Meeple['role'][], share = 0.34): Rank[] {
   let bows = 0;
-  const most = Math.max(1, Math.floor(roles.length * BOWS));
+  const most = Math.max(1, Math.floor(roles.length * share));
   return roles.map((role, k) => {
     const calling = CALLING[role];
     if (calling !== 'bow') return calling;

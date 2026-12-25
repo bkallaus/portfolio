@@ -263,6 +263,43 @@ export const ACTIVITIES = {
     'The ninth verse is about an axe. So were the other eight.',
     'We sing so that the dark knows we are in.',
   ],
+  outpost: [
+    'Out here it is me, the wind, and something that keeps coughing.',
+    'They call it the frontier. It has one shed.',
+    'If anyone asks, this land has always been ours. Since Tuesday.',
+    'The further from town, the better the pie tastes. I have measured.',
+    'I waved at a stranger on the ridge. He was a tree.',
+  ],
+  cart: [
+    'One wheel squeaks in the key of our anthem. I am proud of it.',
+    'If they want the cart, they may have it. I shall keep the legs.',
+    'Every bush on this road looks like a man pretending to be a bush.',
+    'I have named the cart. We do not discuss what I named it.',
+    'Downhill the cart is quicker than I am. We take turns leading.',
+  ],
+  forge: [
+    'Hit it until it is a sword. If it is not a sword, hit it more.',
+    'This one is a little bent. It will be good round corners.',
+    'I sign each blade where only the owner will see it, briefly.',
+    'My eyebrows went in the spring. The work is better for it.',
+  ],
+  drill: [
+    'Left foot, right foot, then the other one. It is going well.',
+    'The straw man and I are evenly matched. He has the better hat.',
+    'They shout, we step. I believe that is all there is to war.',
+    'I held the shield the wrong way round, but with conviction.',
+  ],
+  mend: [
+    'It hurts only when I breathe, laugh, or recall whose idea it was.',
+    'The healer says I will live. She sounded put out about it.',
+    'I have asked to keep the arrow. It came a long way to see me.',
+  ],
+  scout: [
+    'I see nothing. I see it in great detail.',
+    'If I run back shouting, please do not ask me to start again.',
+    'There is dust on the road. It may be an army. It may be a goose.',
+    'I was picked for my eyes, and because I annoy everyone at home.',
+  ],
 };
 
 export type Activity = keyof typeof ACTIVITIES | 'game' | 'learn' | 'oath';

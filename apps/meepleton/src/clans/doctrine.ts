@@ -1,7 +1,7 @@
 import type { Temper } from './feud.ts';
 
-export type Order = 'grow' | 'fortify' | 'raid' | 'siege' | 'crusade' | 'rally' | 'sue';
-export type Prize = 'pantry' | 'field' | 'home' | 'hall' | 'creation' | 'altar' | 'wall';
+export type Order = 'grow' | 'fortify' | 'raid' | 'siege' | 'crusade' | 'rally' | 'sue' | 'meet' | 'waylay' | 'relief' | 'seize' | 'prey';
+export type Prize = 'pantry' | 'field' | 'home' | 'hall' | 'creation' | 'altar' | 'wall' | 'yard' | 'outpost' | 'cart';
 
 export type Doctrine = {
   temper: Temper['name'];
@@ -18,10 +18,10 @@ export type Doctrine = {
 };
 
 export const DOCTRINES: readonly Doctrine[] = [
-  { temper: 'proud', title: 'conquerors', aggression: 0.85, patience: 1.5, nerve: 0.65, commit: 0.55, walls: 0.3, opening: 'siege', answer: 'siege', prizes: ['creation', 'hall', 'home', 'pantry'], arson: 0.7 },
+  { temper: 'proud', title: 'conquerors', aggression: 0.85, patience: 1.5, nerve: 0.65, commit: 0.55, walls: 0.3, opening: 'siege', answer: 'siege', prizes: ['creation', 'yard', 'hall', 'home', 'pantry'], arson: 0.7 },
   { temper: 'grasping', title: 'raiders', aggression: 0.7, patience: 0.8, nerve: 0.25, commit: 0.45, walls: 0.2, opening: 'raid', answer: 'raid', prizes: ['pantry', 'field', 'home', 'creation'], arson: 0.5 },
-  { temper: 'patient', title: 'wardens', aggression: 0.2, patience: 3.5, nerve: 0.8, commit: 0.45, walls: 0.95, opening: 'fortify', answer: 'siege', prizes: ['creation', 'wall', 'hall', 'pantry'], arson: 0.15 },
-  { temper: 'devout', title: 'crusaders', aggression: 0.5, patience: 5, nerve: 0.7, commit: 0.62, walls: 0.5, opening: 'crusade', answer: 'crusade', prizes: ['altar', 'creation', 'hall', 'home'], arson: 0.9 },
+  { temper: 'patient', title: 'wardens', aggression: 0.2, patience: 3.5, nerve: 0.8, commit: 0.45, walls: 0.95, opening: 'fortify', answer: 'siege', prizes: ['creation', 'yard', 'wall', 'hall', 'pantry'], arson: 0.15 },
+  { temper: 'devout', title: 'crusaders', aggression: 0.5, patience: 5, nerve: 0.7, commit: 0.62, walls: 0.5, opening: 'crusade', answer: 'crusade', prizes: ['altar', 'creation', 'hall', 'yard', 'home'], arson: 0.9 },
 ];
 
 export const doctrineFor = (temper: string): Doctrine => DOCTRINES.find((doctrine) => doctrine.temper === temper) ?? DOCTRINES[2];

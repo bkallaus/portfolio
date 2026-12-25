@@ -26,7 +26,7 @@ export function reconciliation({ day, odds, losses, people, mercy, treaties, bur
   const even = Math.min(odds, 1 / Math.max(0.01, odds));
   if (even < 0.55) return 0;
   const grief = Math.min(1.5, losses / Math.max(1, people));
-  return Math.min(0.5, (day > ENDLESS ? 0.16 : 0.068) * even * (0.5 + grief) * mercy * Math.min(3, treaties));
+  return Math.min(0.5, (day > ENDLESS ? 0.13 : 0.042) * even * (0.5 + grief) * mercy * Math.min(3, treaties));
 }
 
 export const yields = (standing: number, adults: number, buildings: number) => adults <= 2 || (standing === 0 && (adults <= 4 || buildings <= adults));

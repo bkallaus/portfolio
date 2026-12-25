@@ -2,7 +2,7 @@ import { plotAt } from './churchyard.ts';
 import { dies, exchange, limp, recover } from './clash.ts';
 import { arrayed, fileOf, nearestOn, pave, placeOn, rowOf } from './column.ts';
 import { cornered, rallies, shaken, steadied, wavers } from './morale.ts';
-import { appetite, bandSize, fairHour, fervour, looming, musterers, prizeOf, truceDays } from './outlook.ts';
+import { appetite, bandSize, CONQUEST_FROM, fairHour, fervour, looming, musterers, prizeOf, restless, spent, truceDays } from './outlook.ts';
 import { ablest, enrol, STATS } from './ranks.ts';
 import { reconciliation, type Side, tribute, weigh, wording, yields } from './terms.ts';
 import { bearersWanted, harmShown, leapChance } from './wildfire.ts';
@@ -189,6 +189,22 @@ describe('peace', () => {
   it('puts terms into words', () => {
     expect(wording({ wood: 2, stone: 0, food: 4 })).toBe('4 food and 2 timber, paid grudgingly');
     expect(wording()).toMatch(/truce/);
+  });
+});
+
+describe('bringing an age to its end', () => {
+  it('lets the last two clans live in peace only while the age is young', () => {
+    expect(restless(2, CONQUEST_FROM - 1)).toBe(false);
+    expect(restless(2, CONQUEST_FROM)).toBe(true);
+    expect(restless(3, CONQUEST_FROM + 20)).toBe(false);
+  });
+
+  it('knows when a clan is too small to go on alone', () => {
+    expect(spent(1, 30, CONQUEST_FROM)).toBe(true);
+    expect(spent(2, 12, CONQUEST_FROM)).toBe(true);
+    expect(spent(2, 5, CONQUEST_FROM)).toBe(false);
+    expect(spent(4, 38, CONQUEST_FROM)).toBe(false);
+    expect(spent(1, 30, 6)).toBe(false);
   });
 });
 

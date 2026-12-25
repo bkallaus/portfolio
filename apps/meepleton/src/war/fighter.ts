@@ -1,11 +1,12 @@
 import type { Combatant } from '../contracts.ts';
 import type { Clan, Meeple, Point, Realm } from '../realm.ts';
+import { mending, mightOf, vigour } from './arsenal.ts';
 import { limp, recover } from './clash.ts';
 import type { Company } from './company.ts';
 import type { Task } from './field.ts';
 import { type Rank, STATS } from './ranks.ts';
 
-export type Spoil = { kind: 'food' | 'wood' | 'stone'; amount: number };
+export type Spoil = { kind: 'food' | 'wood' | 'stone' | 'ore' | 'arms'; amount: number };
 export type Perch = Point & { height: number };
 
 export class Fighter implements Combatant {
@@ -35,6 +36,10 @@ export class Fighter implements Combatant {
   perch: Perch | null = null;
   spoil: Spoil | null = null;
   veteran = 0;
+  drill = 0;
+  steel = false;
+  trophies = 0;
+  charge = false;
   fled = false;
   home = false;
   torch = false;
@@ -69,7 +74,7 @@ export class Fighter implements Combatant {
     this.m.face = turn;
   }
   get might(): number {
-    return 1 + Math.min(0.3, this.veteran * 0.06);
+    return mightOf({ veteran: this.veteran, drill: this.drill, steel: this.steel, unfed: this.clan.unfed ?? 0 });
   }
   get pace(): number {
     return this.going * this.stride * STATS[this.rank].pace * limp(this.hp, this.full);
@@ -81,7 +86,7 @@ export class Fighter implements Combatant {
   arm(rank: Rank): void {
     const share = this.hp / this.full;
     this.rank = rank;
-    this.full = STATS[rank].hp;
+    this.full = STATS[rank].hp * vigour(this.steel);
     this.hp = this.full * share;
   }
 }
@@ -103,7 +108,7 @@ export function ford(f: Fighter, wading: boolean): void {
   (f.m as Meeple & { swim: boolean }).swim = wading;
 }
 
-export function createRoster(realm: Realm, onArm: (f: Fighter) => void, onDisarm: (f: Fighter) => void): Roster {
+export function createRoster(realm: Realm, onArm: (f: Fighter) => void, onDisarm: (f: Fighter) => void, nursed: (clan: Clan) => boolean): Roster {
   const all = new Map<Meeple, Fighter>();
 
   const of = (m: Meeple): Fighter => {
@@ -119,6 +124,22 @@ export function createRoster(realm: Realm, onArm: (f: Fighter) => void, onDisarm
     f.m.speed = f.stride * limp(f.hp, f.full);
   };
 
+  function issue(f: Fighter): void {
+    if (f.steel || realm.stock.arms < 1) return;
+    realm.stock.arms--;
+    f.steel = true;
+  }
+
+  function handIn(f: Fighter): void {
+    if (!f.alive) return;
+    realm.within(f.clan, () => {
+      realm.stock.arms += f.trophies + (f.steel ? 1 : 0);
+    });
+    f.steel = false;
+    f.trophies = 0;
+    f.arm(f.rank);
+  }
+
   function release(f: Fighter): void {
     ford(f, false);
     f.enlisted = f.ready = false;
@@ -126,7 +147,8 @@ export function createRoster(realm: Realm, onArm: (f: Fighter) => void, onDisarm
     f.stand = f.perch = null;
     f.marks.length = 0;
     f.leg = f.swing = f.reel = f.down = f.misses = f.stuck = f.lunge = 0;
-    f.grave = f.fled = f.torch = f.home = false;
+    f.grave = f.fled = f.torch = f.home = f.charge = false;
+    handIn(f);
     f.m.act = null;
     realm.setTool(f.m, null);
     if (f.spoil) {
@@ -164,8 +186,9 @@ export function createRoster(realm: Realm, onArm: (f: Fighter) => void, onDisarm
       f.ready = false;
       f.fled = f.home = f.grave = false;
       f.cool = realm.rnd() * 0.6;
-      f.arm(rank);
       realm.within(f.m.clan, () => {
+        issue(f);
+        f.arm(rank);
         realm.claim(f.m, serve(f, company, doing));
         f.company = company;
         f.enlisted = true;
@@ -179,7 +202,7 @@ export function createRoster(realm: Realm, onArm: (f: Fighter) => void, onDisarm
       const days = seconds / realm.DAY;
       for (const f of all.values()) {
         if (f.hp >= f.full || f.enlisted) continue;
-        f.hp = recover(f.hp, f.full, days, !!f.m.inside);
+        f.hp = recover(f.hp, f.full, days * mending(nursed(f.clan)), !!f.m.inside);
         if (f.hp >= f.full - BRISK) f.hp = f.full;
         settleStride(f);
       }

@@ -91,6 +91,12 @@ export function urgencyOf(s: Pick<Situation, 'asleep' | 'hostile' | 'awe' | 'new
 }
 
 const ACTIVITY_SIGNS: readonly [RegExp, Activity][] = [
+  [/outlying harvest|^Digging ore|^Splitting logs|^Walking out to/, 'outpost'],
+  [/a cart home|from the cart/, 'cart'],
+  [/^Forging|^Carrying ore/, 'forge'],
+  [/^Drilling|^Practising|^Reporting to|^Going to the/, 'drill'],
+  [/bandaged|^Limping to/, 'mend'],
+  [/^Scouting|^Watching for/, 'scout'],
   [/^Felling/, 'fell'],
   [/^(Cutting stone|Breaking up)/, 'quarry'],
   [/^Hauling/, 'haul'],

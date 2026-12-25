@@ -7,6 +7,8 @@ export type Structure = { hp: number; full: number; fabric: Fabric; fire: number
 const FULL: Record<string, number> = {
   cottage: 60, house: 130, tavern: 130, hall: 320, bakery: 80, windmill: 90, stall: 35, well: 70,
   field: 30, garden: 30, pen: 45, fountain: 80, statue: 120, wall: 90, creation: 260,
+  barracks: 130, smithy: 90, range: 60, infirmary: 80, granary: 80, warpit: 160, hoard: 110, belfry: 120, chapel: 180,
+  mine: 110, farmstead: 80, lodge: 80, watch: 100,
 };
 const TENT = 32;
 
@@ -24,7 +26,7 @@ const BURN: Record<Fabric, number> = { hide: 3.4, timber: 2.2, stone: 0.5 };
 
 export function raise(type: string, tent = false): Structure {
   const full = tent ? TENT : (FULL[type] ?? 60);
-  const fabric: Fabric = tent || type === 'stall' ? 'hide' : ['hall', 'well', 'fountain', 'statue', 'wall', 'creation'].includes(type) ? 'stone' : 'timber';
+  const fabric: Fabric = tent || type === 'stall' ? 'hide' : ['hall', 'well', 'fountain', 'statue', 'wall', 'creation', 'warpit', 'belfry', 'chapel', 'mine', 'watch'].includes(type) ? 'stone' : 'timber';
   return { hp: full, full, fabric, fire: 0 };
 }
 

@@ -3,11 +3,16 @@ import type { Order, Prize } from '../clans/doctrine.ts';
 const PRIZES: Record<string, Prize> = {
   cottage: 'home', house: 'home', tavern: 'hall', hall: 'hall', bakery: 'pantry', windmill: 'field', stall: 'pantry',
   field: 'field', pen: 'field', garden: 'altar', fountain: 'altar', statue: 'altar', well: 'field',
+  barracks: 'yard', smithy: 'yard', range: 'yard', warpit: 'yard', belfry: 'yard', granary: 'pantry', hoard: 'pantry', infirmary: 'home', chapel: 'altar',
 };
 const CALM_UNTIL = 12;
 const LARGEST_BAND = 18;
 
 export const CONQUEST_FROM = 16;
+
+export const restless = (living: number, day: number) => living === 2 && day >= CONQUEST_FROM;
+
+export const spent = (people: number, neighbours: number, day: number) => day >= CONQUEST_FROM && people <= 2 && neighbours >= 10;
 
 export const appetite = (day: number) => 1 + Math.floor(Math.max(0, day - 3) * 0.4);
 

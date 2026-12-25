@@ -210,7 +210,7 @@ export function createWalls(realm: Realm, link: { field: Field | null }): Walls 
 
   function begin(clan: Clan, rival: Clan | null): void {
     if (rings.has(clan)) return;
-    const homes = realm.buildings.filter((b) => b.clan === clan && b.type !== 'field' && b.type !== 'pen').map((b) => ({ i: b.i0, j: b.j0 }));
+    const homes = realm.buildings.filter((b) => b.clan === clan && b.type !== 'field' && b.type !== 'pen' && !b.outpost).map((b) => ({ i: b.i0, j: b.j0 }));
     const radius = chooseRadius(realm.N, clan, homes);
     const plan = realm.within(clan, () => {
       realm.computeReach();
@@ -330,7 +330,7 @@ export function createWalls(realm: Realm, link: { field: Field | null }): Walls 
           if (realm.chance(0.5)) realm.emit(post.x, 0.3, post.z, { n: 2, color: ['#c9a26a', '#8a5a2e'], v: 0.6, vy: [0.6, 1.2], size: 0.04, life: [0.3, 0.5] });
         });
         realm.setTool(m, null);
-        if (set(post) && realm.chance(post.tower ? 1 : 0.45)) {
+        if (set(post) && realm.chance(post.tower ? 1 : 0.45) && realm.stock[material] > 0) {
           realm.stock[material]--;
           realm.updPile();
         }

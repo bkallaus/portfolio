@@ -1,11 +1,16 @@
 import { decide, type Outlook, type Rival } from '../clans/doctrine.ts';
 import { createFeud, type Feud, TEMPERS } from '../clans/feud.ts';
-import type { Clan, Meeple } from '../realm.ts';
+import { commonCause } from '../clans/pacts.ts';
+import type { Outpost } from '../land/frontier.ts';
+import type { Clan, Meeple, Point } from '../realm.ts';
 import { ringAlarm } from './alarm.ts';
+import { placeOn, pave } from './column.ts';
 import type { Companies, Company } from './company.ts';
+import { coverNear } from './cover.ts';
 import { defect } from './engine.ts';
 import { type Field, gap, type Task } from './field.ts';
-import { bandSize, CONQUEST_FROM, fairHour, fervour, looming, musterers, truceDays } from './outlook.ts';
+import { bandSize, CONQUEST_FROM, fairHour, fervour, looming, musterers, restless, spent, truceDays } from './outlook.ts';
+import { columnsFor, diversion, meetingPoint, replyTo } from './tactics.ts';
 import { reconciliation, type Side, type Terms, weigh, wording, yields } from './terms.ts';
 
 export type Council = {
@@ -17,11 +22,12 @@ export type Council = {
   burnt(): void;
   over(company: Company): void;
   routed(company: Company): void;
+  sighted(clan: Clan, company: Company): void;
   day(): void;
   sim(dt: number): void;
 };
 
-type Affairs = { marched: number; losses: number[]; pressed: number; attacked: number; cowed: number };
+type Affairs = { marched: number; losses: number[]; pressed: number; attacked: number; cowed: number; sortied: number; aided: number };
 
 const TICK = 2;
 const FIRST_MARCH = 1.7;
@@ -32,13 +38,22 @@ const SPAN = 26;
 const GRACE = 12;
 const WORTHY = 6;
 const SPOILS = 4;
+const PACT_DAYS = 5;
+const HUNGRY_FOR = 3;
+const SORTIE_REST = 0.7;
+const AID_REST = 0.6;
+const MARKET_ROAD = 0.3;
+const CLEAR_OF_TOWN = 7;
+const UNTROUBLED = 1;
+const HOME_ORDERS = new Set(['meet', 'waylay']);
+const TOWNBOUND = new Set(['raid', 'siege', 'crusade']);
 
 export function createCouncil(field: Field, companies: Companies): Council {
   const { realm } = field;
   const { clans } = realm;
   const tempers = clans.map((clan) => TEMPERS.find((temper) => temper.name === clan.temper) ?? TEMPERS[2]);
   const feud = createFeud(tempers);
-  const affairs = new Map<Clan, Affairs>(clans.map((clan) => [clan, { marched: realm.clock, losses: [], pressed: 0, attacked: 0, cowed: 0 }]));
+  const affairs = new Map<Clan, Affairs>(clans.map((clan) => [clan, { marched: realm.clock, losses: [], pressed: 0, attacked: 0, cowed: 0, sortied: 0, aided: 0 }]));
   const conquerors = new Map<Clan, Clan>();
   const truces = new Map<number, number>();
   const treaties = new Map<number, number>();
@@ -47,7 +62,13 @@ export function createCouncil(field: Field, companies: Companies): Council {
   const pair = (a: Clan, b: Clan) => Math.min(a.id, b.id) * clans.length + Math.max(a.id, b.id);
   const bonded = new Set<number>();
   const friends = (a: Clan, b: Clan) => bonded.has(pair(a, b));
-  const sworn = (a: Clan, b: Clan) => friends(a, b) || (truces.get(pair(a, b)) ?? 0) > realm.clock;
+  const pacts = new Map<number, { against: Clan; until: number }>();
+  const pacted = (a: Clan, b: Clan) => {
+    const pact = pacts.get(pair(a, b));
+    return !!pact && !pact.against.fallen && pact.until > realm.clock;
+  };
+  const allied = (a: Clan, b: Clan) => friends(a, b) || pacted(a, b);
+  const sworn = (a: Clan, b: Clan) => allied(a, b) || (truces.get(pair(a, b)) ?? 0) > realm.clock;
   const enmity = new Uint8Array(clans.length * clans.length);
   let wait = 1;
   let turn = 0;
@@ -166,7 +187,7 @@ export function createCouncil(field: Field, companies: Companies): Council {
     }
   }
 
-  function conquer(victim: Clan, victor: Clan): void {
+  function conquer(victim: Clan, victor: Clan, willingly = false): void {
     const hearth = field.hearth(victim);
     conquerors.set(victim, victor);
     field.herald({ kind: 'peace', by: victim, on: victor, terms: `the last of ${victim.name} take the colours of ${victor.name}` }, field.hearth(victim));
@@ -181,8 +202,11 @@ export function createCouncil(field: Field, companies: Companies): Council {
       travel(m, victor, `Walking to ${victor.name} with everything that is left`);
       realm.emote(m, 'wave', 2.4);
     }
+    for (const post of field.frontier.heldBy(victim)) field.frontier.seize(post, victor);
+    const keep = realm.buildings.find((b) => b.clan === victim && b.type === 'hall' && b.done && !b.outpost);
+    if (keep) field.frontier.annex(keep, victor);
     const town = realm.buildings.filter((b) => b.clan === victim && b.done && b.type !== 'field').sort((a, b) => Math.hypot(a.cx - hearth.x, a.cz - hearth.z) - Math.hypot(b.cx - hearth.x, b.cz - hearth.z));
-    for (const b of town.slice(0, SPOILS)) field.town.strike(b, 'torch', 5, victor);
+    if (!willingly) for (const b of town.slice(0, SPOILS)) field.town.strike(b, 'torch', 5, victor);
     feud.forget(victim.id);
   }
 
@@ -193,7 +217,7 @@ export function createCouncil(field: Field, companies: Companies): Council {
     const adults = realm.meeples.reduce((sum, m) => sum + (m.clan === clan && m.age >= 1 && !m.elder ? 1 : 0), 0);
     const standing = guard?.members.reduce((sum, f) => sum + (f.fit ? 1 : 0), 0) ?? companies.ableIn(clan).length;
     const besiegers = besieger.members.reduce((sum, f) => sum + (f.fit && !f.home ? 1 : 0), 0);
-    if (besiegers <= standing || !yields(standing, adults, realm.buildings.reduce((sum, b) => sum + (b.clan === clan && b.done && b.type !== 'field' ? 1 : 0), 0))) return false;
+    if (besiegers <= standing || !yields(standing, adults, realm.buildings.reduce((sum, b) => sum + (b.clan === clan && b.done && !b.outpost && b.type !== 'field' ? 1 : 0), 0))) return false;
     conquer(clan, besieger.clan);
     return true;
   }
@@ -203,8 +227,8 @@ export function createCouncil(field: Field, companies: Companies): Council {
     const hearth = field.hearth(clan);
     let pressed: Company | null = null;
     for (const company of field.companies) {
-      if (company.against !== clan || company.stage === 'withdraw' || company.stage === 'muster' || company.stage === 'over' || company.stage === 'defend') continue;
-      if (company.stage === 'march' && gap(company.centre, hearth) > OUTSKIRTS) continue;
+      if (company.against !== clan || company.stage === 'withdraw' || company.stage === 'muster' || company.stage === 'over' || company.stage === 'defend' || company.stage === 'lurk' || company.order === 'prey') continue;
+      if (!(TOWNBOUND.has(company.order) && company.stage === 'assault') && gap(company.centre, hearth) > OUTSKIRTS) continue;
       if (!pressed || company.members.length > pressed.members.length) pressed = company;
     }
     const giant = field.works.abroad.find((one) => one.alive && one.clan && one.clan !== clan && atWar(one.clan, clan) && gap(one, hearth) < OUTSKIRTS);
@@ -220,9 +244,130 @@ export function createCouncil(field: Field, companies: Companies): Council {
     }
     companies.rouse(clan, pressed?.clan ?? giant.clan, pressed ? musterers(pressed.raised, pressed.order, realm.clock - affair.pressed) : 10);
     shelter(clan, false);
-    const away = companies.abroad(clan);
-    if (away && pressed && pressed.order !== 'raid' && field.doctrine(clan).nerve < 0.7 && away.stage !== 'assault') companies.recall(away, false);
+    if (pressed && pressed.order !== 'raid') {
+      if (field.doctrine(clan).nerve < 0.7) for (const away of companies.afield(clan)) if (!HOME_ORDERS.has(away.order) && away.stage !== 'assault' && away.stage !== 'battle') companies.recall(away, false);
+      callAllies(clan, pressed);
+    }
     return true;
+  }
+
+  const room = (clan: Clan) => companies.afield(clan).length < columnsFor(companies.ableIn(clan).length + companies.afield(clan).reduce((sum, one) => sum + one.members.length, 0), realm.day);
+
+  function callAllies(clan: Clan, attacker: Company): void {
+    for (const ally of alive()) {
+      if (ally === clan || ally === attacker.clan || !allied(ally, clan) || allied(ally, attacker.clan)) continue;
+      const affair = affairs.get(ally);
+      const able = companies.ableIn(ally).length;
+      if (days(affair.aided) < AID_REST || able < 6 || companies.guardOf(ally) || !room(ally)) continue;
+      const relief = companies.raise(ally, attacker.clan, 'relief', Math.ceil(able * 0.5), { at: field.hearth(clan), quarry: attacker });
+      if (!relief) continue;
+      affair.aided = realm.clock;
+      openWar(ally, attacker.clan);
+    }
+  }
+
+  function marchTogether(leader: Clan, on: Clan): void {
+    for (const ally of alive()) {
+      if (ally === leader || ally === on || !allied(ally, leader) || allied(ally, on) || companies.guardOf(ally) || companies.afield(ally).length) continue;
+      const able = companies.ableIn(ally).length;
+      const affair = affairs.get(ally);
+      if (able < 7 || days(affair.marched) < 1) continue;
+      if (!companies.raise(ally, on, 'siege', bandSize(able, 0.5, 'siege', 1))) continue;
+      affair.marched = realm.clock;
+      openWar(ally, on);
+    }
+  }
+
+  function sighted(clan: Clan, company: Company): void {
+    if (company.against !== clan || company.order === 'prey' || companies.afield(clan).some((one) => HOME_ORDERS.has(one.order))) return;
+    const able = companies.ableIn(clan).length;
+    if (able < 5) return;
+    const { road: laid, head, centre, aim } = company;
+    const tiles = laid ? null : field.ways.route(field.hearth(company.clan), aim?.at ?? field.hearth(clan), company.clan, true);
+    const road = laid ?? (tiles && tiles.length > 5 ? pave(field.ways.marks(tiles)) : null);
+    if (!road) return;
+    const at = placeOn(road, aim?.outpost ? road.length - 2 : meetingPoint(road.length, laid ? head : 0, laid ? 7 : 1), 0, { x: 0, z: 0, face: 0 });
+    const cover = coverNear(realm, field.ways, at, clan);
+    const near = gap(at, field.hearth(clan));
+    if (near < 4) return;
+    const reply = replyTo({ odds: (able * 0.85) / Math.max(1, company.members.length), temper: clan.temper, walls: field.walls.standing(clan), away: gap(centre, field.hearth(clan)), night: realm.nightF > 0.5, covert: !!cover });
+    if (reply === 'hold') return;
+    const spot: Point = reply === 'waylay' ? cover : { x: at.x, z: at.z };
+    companies.raise(clan, company.clan, reply, Math.min(able - 1, Math.ceil(company.members.length * 1.15) + 1), { at: spot, quarry: company });
+  }
+
+  function sideline(clan: Clan): void {
+    const affair = affairs.get(clan);
+    const able = companies.ableIn(clan).length;
+    if (able < 6 || days(affair.sortied) < SORTIE_REST || !room(clan) || companies.afield(clan).some((one) => one.order === 'seize' || one.order === 'prey')) return;
+    const hearth = field.hearth(clan);
+    const targets = alive()
+      .filter((other) => other !== clan && atWar(clan, other) && !sworn(clan, other))
+      .flatMap((other) => field.frontier.heldBy(other))
+      .filter((post) => days(post.taken) > UNTROUBLED)
+      .sort((a, b) => gap(a, hearth) - gap(b, hearth));
+    const { aggression, prizes } = field.doctrine(clan);
+    const worked = prizes[0] === 'pantry' && realm.phase() === 'work' ? targets.find((post) => post.hands.size > 0) : undefined;
+    const target = worked ?? targets[0];
+    if (!target || !realm.chance(0.25 + aggression * 0.5)) return;
+    affair.sortied = realm.clock;
+    const size = Math.max(3, Math.min(6, Math.round(able * (0.25 + aggression * 0.15))));
+    const track = worked ? cartTrack(clan, worked) : null;
+    if (track) companies.raise(clan, target.clan, 'prey', Math.min(4, size), { at: track });
+    else companies.raise(clan, target.clan, 'seize', size, { at: target, outpost: target });
+  }
+
+  function cartTrack(clan: Clan, post: Outpost): Point | null {
+    const tiles = realm.within(post.clan, () => realm.astar(realm.tI(post.x), realm.tJ(post.z), realm.hearth.i, realm.hearth.j + 1));
+    if (!tiles || tiles.length < 9) return null;
+    const [i, j] = tiles[Math.floor(tiles.length * MARKET_ROAD)];
+    const at = { x: realm.wx(i), z: realm.wz(j) };
+    if (gap(at, field.hearth(post.clan)) < CLEAR_OF_TOWN) return null;
+    return coverNear(realm, field.ways, at, clan) ?? at;
+  }
+
+  function swearPacts(): void {
+    const living = alive();
+    if (living.length < 3) {
+      pacts.clear();
+      return;
+    }
+    const powers = living.map((clan) => ({ id: clan.id, strength: strength(clan), foes: living.filter((other) => other !== clan && atWar(clan, other)).map((other) => other.id) }));
+    living.forEach((a, k) => {
+      for (let n = k + 1; n < living.length; n++) {
+        const b = living[n];
+        if (allied(a, b)) continue;
+        const cause = commonCause(powers[k], powers[n], powers);
+        if (cause === null) continue;
+        pacts.set(pair(a, b), { against: clans[cause], until: realm.clock + PACT_DAYS * realm.DAY });
+        feud.settle(a.id, b.id);
+        field.herald({ kind: 'peace', by: a, on: b, terms: `a pact against ${clans[cause].name}, to be regretted later` }, field.hearth(b));
+        return;
+      }
+    });
+  }
+
+  function takeIn(clan: Clan): void {
+    const people = (one: Clan) => realm.meeples.reduce((sum, m) => sum + (m.clan === one ? 1 : 0), 0);
+    const [strongest] = alive().filter((other) => other !== clan).sort((a, b) => people(b) - people(a));
+    if (strongest && spent(people(clan), people(strongest), realm.day)) conquer(clan, strongest, true);
+  }
+
+  function fallOut(): void {
+    const [a, b, ...others] = alive();
+    if (!a || !b || others.length || allied(a, b) || atWar(a, b) || (truces.get(pair(a, b)) ?? 0) > realm.clock || !restless(2, realm.day)) return;
+    openWar(strength(a) > strength(b) ? a : b, strength(a) > strength(b) ? b : a);
+  }
+
+  function desert(clan: Clan): void {
+    if ((clan.unfed ?? 0) < HUNGRY_FOR) return;
+    const refuge = alive()
+      .filter((other) => other !== clan && !atWar(clan, other) && !(other.unfed ?? 0))
+      .sort((a, b) => purse(b).food - purse(a).food)[0];
+    const leaver = companies.ableIn(clan).find((m) => !m.partner && !m.inside && ['', 'idle', 'work'].includes(m.busy));
+    if (!refuge || !leaver || companies.ableIn(clan).length < 4) return;
+    defect(realm, leaver, refuge);
+    travel(leaver, refuge, `Walking to ${refuge.name}, where there is said to be soup`);
   }
 
   function shelter(clan: Clan, everyone: boolean): void {
@@ -298,16 +443,25 @@ export function createCouncil(field: Field, companies: Companies): Council {
       if (!field.walls.begun(clan) && realm.buildings.filter((b) => b.clan === clan && b.done).length >= 5) field.walls.begin(clan, rival);
       field.walls.hand(clan, rival, days(affair.pressed) < 1.5 && affair.attacked > 0);
     }
-    if (decision.target === null) return;
+    if (decision.target === null) {
+      sideline(clan);
+      return;
+    }
     const other = clans[decision.target];
     if (decision.order === 'sue') {
       const terms = weigh(side(clan), side(other), zeal);
       if (terms.kind !== 'refused') settle(clan, other, terms);
       return;
     }
-    if (!decision.march || realm.day + realm.dayT() - 1 < FIRST_MARCH || companies.abroad(clan) || !fairHour(decision.order, realm.dayT())) return;
-    const company = companies.raise(clan, other, decision.order, bandSize(companies.ableIn(clan).length, decision.share, decision.order, zeal));
+    if (!decision.march || realm.day + realm.dayT() - 1 < FIRST_MARCH || companies.afield(clan).some((one) => TOWNBOUND.has(one.order)) || !room(clan) || !fairHour(decision.order, realm.dayT())) {
+      sideline(clan);
+      return;
+    }
+    const decoys = decision.order === 'raid' ? 0 : diversion(companies.ableIn(clan).length, clan.temper);
+    const company = companies.raise(clan, other, decision.order, bandSize(companies.ableIn(clan).length - decoys, decision.share, decision.order, zeal));
     if (!company) return;
+    if (decoys) companies.raise(clan, other, 'raid', decoys);
+    if (decision.order !== 'raid') marchTogether(clan, other);
     affair.marched = realm.clock;
     openWar(clan, other);
     refresh();
@@ -340,11 +494,16 @@ export function createCouncil(field: Field, companies: Companies): Council {
       if (company.stage !== 'over' || !company.against) return;
       if (company.order === 'raid' && company.spoils.food + company.spoils.wood + company.spoils.stone > 0) feud.slight(company.clan.id, company.against.id, 'theft');
     },
+    sighted,
     routed(company) {
       if (company.order === 'rally') affairs.get(company.clan).cowed = realm.clock + 40;
     },
     day() {
       feud.passDay();
+      swearPacts();
+      for (const clan of alive()) desert(clan);
+      for (const clan of alive()) takeIn(clan);
+      fallOut();
       const living = alive();
       living.forEach((a, k) => {
         for (const b of living.slice(k + 1)) {
@@ -360,12 +519,13 @@ export function createCouncil(field: Field, companies: Companies): Council {
             }
             continue;
           }
-          if (atWar(a, b)) continue;
+          if (atWar(a, b) || pacted(a, b)) continue;
           let near = Infinity;
-          const ours = realm.buildings.filter((one) => one.clan === a);
-          const theirs = realm.buildings.filter((one) => one.clan === b);
+          const ours = realm.buildings.filter((one) => one.clan === a && !one.outpost);
+          const theirs = realm.buildings.filter((one) => one.clan === b && !one.outpost);
           for (const one of ours) for (const two of theirs) near = Math.min(near, Math.hypot(one.cx - two.cx, one.cz - two.cz));
-          if (near < NEIGHBOURS) feud.slight(a.id, b.id, 'border');
+          const crowded = field.frontier.heldBy(a).some((post) => field.frontier.heldBy(b).some((other) => gap(post, other) < 10));
+          if (near < NEIGHBOURS || crowded) feud.slight(a.id, b.id, 'border');
           else if (realm.chance(0.12)) feud.please(a.id, b.id, 'trade');
         }
       });

@@ -3,6 +3,7 @@ import type { Doctrine } from '../clans/doctrine.ts';
 import type { Clan, Meeple, Point, Realm } from '../realm.ts';
 import type { Armoury } from './arms.ts';
 import type { Arrows } from './arrows.ts';
+import type { Frontier } from '../land/frontier.ts';
 import type { Company } from './company.ts';
 import type { Roster } from './fighter.ts';
 import type { Flames } from './flames.ts';
@@ -12,6 +13,7 @@ import type { Rubble } from './rubble.ts';
 import type { Town } from './town.ts';
 import type { Walls } from './walls.ts';
 import type { Ways } from './ways.ts';
+import type { Yards } from './yards.ts';
 
 export type Field = {
   realm: Realm;
@@ -29,6 +31,8 @@ export type Field = {
   arrows: Arrows;
   flames: Flames;
   puffs: Puffs;
+  frontier: Frontier;
+  yards: Yards;
   doctrine(clan: Clan): Doctrine;
   hearth(clan: Clan): Point;
   hostile(a: Clan, b: Clan): boolean;

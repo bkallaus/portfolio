@@ -7,15 +7,16 @@ const threeSource = readFileSync(createRequire(import.meta.url).resolve('three/b
 
 type Hooks = {
   world: {
-    war: { readonly fighting: boolean };
+    war: { readonly fighting: boolean; readonly campaigns: { stage: string }[] };
     works: { of: (clan: unknown) => { readonly progress: number } };
+    frontier: { readonly outposts: { clan: unknown; b: { done: boolean } | null }[]; readonly carts: unknown[]; seize: (post: unknown, by: unknown) => void };
     saga: { readonly watching: string | null };
   };
   realm: { stock: { food: number; wood: number; stone: number }; scene: { children: unknown[] }; slay: (who: unknown, cause: string) => boolean; readonly selected: unknown; readonly N: number; readonly az: number; readonly camHalf: number; readonly focus: { x: number; z: number } };
   step: (sec: number) => void;
   clans: { name: string; fallen: boolean }[];
   meeples: { id: number; clan: unknown; name: string; co: Generator | null; doing: string; x: number; z: number; elder?: boolean }[];
-  buildings: { done: boolean; tileRoof?: boolean }[];
+  buildings: { done: boolean; tileRoof?: boolean; type: string; clan: unknown; outpost?: boolean }[];
   ground: Uint8Array;
   renderer: { getContext: () => WebGLRenderingContext };
   select: (o: unknown) => void;
@@ -216,6 +217,50 @@ test.describe('meepleton matches', () => {
     expect(match.fought).toBe(true);
     expect(match.progress).toBeGreaterThan(0.2);
     expect(match.low).toBeGreaterThanOrEqual(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('towns arm themselves, settle the frontier and fight in the open', async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = collectErrors(page);
+    await open(page, '?seed=6&size=medium');
+    const seen = await page.evaluate(() => {
+      const { world, buildings } = window.__mt;
+      const yards = new Set<string>();
+      let held = 0;
+      let carts = 0;
+      let battles = 0;
+      for (let k = 0; k < 14 * 40; k++) {
+        window.__mt.step(4);
+        for (const b of buildings) if (b.done && !b.outpost) yards.add(b.type);
+        held = Math.max(held, world.frontier.outposts.filter((post) => post.b?.done).length);
+        carts = Math.max(carts, world.frontier.carts.length);
+        if (world.war.campaigns.some((company) => company.stage === 'battle')) battles++;
+      }
+      return { yards: ['barracks', 'smithy', 'range', 'granary', 'infirmary'].filter((type) => yards.has(type)).length, held, carts, battles };
+    });
+    expect(seen.yards).toBeGreaterThanOrEqual(3);
+    expect(seen.held).toBeGreaterThan(0);
+    expect(seen.carts).toBeGreaterThan(0);
+    expect(seen.battles).toBeGreaterThan(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('a captured outpost changes sides, building and all', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = collectErrors(page);
+    await open(page, '?seed=6&size=medium');
+    const taken = await page.evaluate(() => {
+      const { world, clans } = window.__mt;
+      const settled = () => world.frontier.outposts.find((post) => post.clan && post.b?.done);
+      for (let k = 0; k < 500 && !settled(); k++) window.__mt.step(4);
+      const post = settled();
+      const by = clans.find((clan) => clan !== post?.clan && !clan.fallen);
+      world.frontier.seize(post, by);
+      window.__mt.step(10);
+      return { post: post?.clan === by, building: (post?.b as { clan: unknown } | null)?.clan === by };
+    });
+    expect(taken).toEqual({ post: true, building: true });
     expect(errors).toEqual([]);
   });
 

@@ -1,22 +1,28 @@
 import type * as Three from 'three';
 import type { Combatant } from '../contracts.ts';
+import { emptyStore, type Store, takeShare } from '../land/cargo.ts';
+import type { Outpost } from '../land/frontier.ts';
+import type { Cart } from '../land/wagons.ts';
 import { breaksOff, nextPrize, type Order, type Prize } from '../clans/doctrine.ts';
 import type { Building, Clan, Fate, Meeple, Point } from '../realm.ts';
+import { bowShare, survives } from './arsenal.ts';
 import { dies, exchange } from './clash.ts';
-import { arrayed, fileOf, pave, type Place, placeOn, type Road, rowOf } from './column.ts';
+import { arrayed, fileOf, nearestOn, pave, type Place, placeOn, type Road, rowOf } from './column.ts';
 import { type Field, gap, type Task } from './field.ts';
 import { type Fighter, ford, type Spoil } from './fighter.ts';
 import { cornered, type Jolt, rallies, shaken, steadied, wavers } from './morale.ts';
 import { appetite, CONQUEST_FROM, patienceFor, prizeOf } from './outlook.ts';
 import { DUST } from './puffs.ts';
 import { ablest, enrol, STATS } from './ranks.ts';
-import type { Purse } from './terms.ts';
+import { aspect, CLOSING, EXPOSED, type Formation, formationOf, ranked } from './tactics.ts';
 import { TOWER_HEIGHT, type WallPost } from './walls.ts';
 import type { Mover } from './ways.ts';
 
-export type Stage = 'muster' | 'march' | 'array' | 'assault' | 'withdraw' | 'defend' | 'over';
+export type Stage = 'muster' | 'march' | 'array' | 'assault' | 'withdraw' | 'defend' | 'lurk' | 'battle' | 'over';
+export type Phase = 'form' | 'close' | 'melee';
+export type Aim = { at: Point; outpost?: Outpost; quarry?: Company };
 
-export type Target = Point & { prize: Prize; standing: boolean; distance: number; size: number; b?: Building; post?: WallPost; pile?: boolean; floor?: number };
+export type Target = Point & { prize: Prize; standing: boolean; distance: number; size: number; b?: Building; post?: WallPost; pile?: boolean; floor?: number; outpost?: Outpost; cart?: Cart };
 
 export type Ram = Mover & { mesh: Three.Mesh; blow: number; cool: number; idle: number };
 
@@ -44,7 +50,15 @@ export type Company = {
   ram: Ram | null;
   razed: number;
   toppled: boolean;
-  spoils: Purse;
+  spoils: Store;
+  aim: Aim | null;
+  seenBy: Set<Clan>;
+  foe: Company | null;
+  phase: Phase;
+  resume: 'march' | 'assault';
+  anchor: Point;
+  formation: Formation;
+  grip: number;
   won: boolean;
   routed: boolean;
   lastStand: boolean;
@@ -53,11 +67,11 @@ export type Company = {
 };
 
 export type Companies = {
-  raise(clan: Clan, against: Clan, order: Order, size: number): Company | null;
+  raise(clan: Clan, against: Clan, order: Order, size: number, aim?: Aim): Company | null;
   rouse(clan: Clan, against: Clan, most: number): Company | null;
   recall(company: Company, won: boolean): void;
   guardOf(clan: Clan): Company | null;
-  abroad(clan: Clan): Company | null;
+  afield(clan: Clan): Company[];
   hurt(f: Fighter, harm: number, cause: Fate, by: Fighter | string | null): boolean;
   mourned(f: Fighter): void;
   ableIn(clan: Clan): Meeple[];
@@ -75,16 +89,33 @@ const CROWDED = 1.3;
 const ELBOW = 0.56;
 const GRAB = 1.1;
 const SACK = 3;
+const HOARDED = 2;
+const CONTACT = 9.5;
+const BRUSH = 5.5;
+const LOST_SIGHT = 17;
+const DRESSING = 4.5;
+const MELEE = 3.4;
+const LONGEST_FIGHT = 75;
+const HOLD_FAST = 5;
+const AMBUSH = 4.6;
+const AROUND = 4.5;
+const OPEN: readonly Stage[] = ['march', 'array', 'battle'];
+const TOWNBOUND: readonly Order[] = ['raid', 'siege', 'crusade'];
+const WAITS: Partial<Record<Order, number>> = { meet: 26, relief: 40, waylay: 45, prey: 150 };
+const STEALTHY = 3.5;
+const ERRANDS: Partial<Record<Order, string>> = { meet: 'Marching out to meet them', waylay: 'Creeping into the trees', relief: 'Marching to help an ally', seize: 'Marching on an outpost', prey: 'Going to look at the cart track' };
 const TORCH_THROW = 9;
 const FIREBRAND = 5;
 const RAM_REST = 2.1;
 const RAM_SIZE = 0.82;
 const TOPPLED = 0.2;
 const ACTS = { captain: 'slash', shield: 'slash', axe: 'chop', spear: 'thrust', bow: 'draw', folk: 'slash' } as const;
-const LOADS: Record<Spoil['kind'], string> = { food: 'wheat', wood: 'log', stone: 'stone' };
+const LOADS: Record<Spoil['kind'], string> = { food: 'wheat', wood: 'log', stone: 'stone', ore: 'stone', arms: 'basket' };
 const CREW: readonly Point[] = [{ x: -0.42, z: 0.35 }, { x: 0.42, z: 0.35 }, { x: -0.42, z: -0.4 }, { x: 0.42, z: -0.4 }];
 
 export const TIMING: Record<string, number> = { slash: 0.6, thrust: 0.56, bash: 0.6, draw: 0.95 };
+
+const townbound = (order: Order) => TOWNBOUND.includes(order);
 
 export function createCompanies(field: Field, onOver: (company: Company) => void, onRout: (company: Company) => void): Companies {
   const { realm, roster, ways, companies } = field;
@@ -113,11 +144,11 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
     company.heart = shaken(company.heart, how, company.raised, nerve(company));
   };
 
-  function form(clan: Clan, against: Clan | null, order: Order, stage: Stage, people: Meeple[]): Company {
+  function form(clan: Clan, against: Clan | null, order: Order, stage: Stage, people: Meeple[], aim: Aim | null = null): Company {
     const hearth = field.hearth(clan);
     const company: Company = {
-      clan, against, order, stage, members: [], captain: null, raised: 0, lost: 0, forgiven: 0, toppled: false, heart: 1, tried: 0, age: 0, since: 0, road: null, head: 0, halt: 0, facing: 0,
-      centre: { x: hearth.x, z: hearth.z }, target: null, aimed: 0, ram: null, razed: 0, spoils: { wood: 0, stone: 0, food: 0 }, won: false, routed: false, lastStand: false, zest: stage === 'defend' ? 1 : 1.12 + (field.zeal() - 1) * 0.35, quiet: 0,
+      clan, against, order, stage, members: [], captain: null, raised: 0, lost: 0, forgiven: 0, toppled: false, heart: field.yards.has(clan, 'warpit') ? 1.12 : 1, tried: 0, age: 0, since: 0, road: null, head: 0, halt: 0, facing: 0,
+      centre: { x: hearth.x, z: hearth.z }, target: null, aimed: 0, ram: null, razed: 0, spoils: emptyStore(), aim, seenBy: new Set(), foe: null, phase: 'form', resume: 'march', anchor: { x: hearth.x, z: hearth.z }, formation: formationOf(clan.temper), grip: 0, won: false, routed: false, lastStand: false, zest: stage === 'defend' ? 1 : 1.12 + (field.zeal() - 1) * 0.35, quiet: 0,
     };
     companies.push(company);
     join(company, people);
@@ -126,7 +157,7 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
 
   function join(company: Company, people: Meeple[]): void {
     const crew = people.map(roster.of);
-    const ranks = enrol(people.map((m) => m.role));
+    const ranks = enrol(people.map((m) => m.role), bowShare(field.yards.has(company.clan, 'range')));
     if (!company.captain) {
       const lead = ablest(crew);
       if (lead >= 0) ranks[lead] = 'captain';
@@ -156,12 +187,16 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
 
   function plan(company: Company): boolean {
     const from = field.hearth(company.clan);
-    const goal = field.hearth(company.against);
+    const goal = company.aim?.at ?? field.hearth(company.against);
     const tiles = ways.route(from, goal, company.clan, true);
-    if (!tiles || tiles.length < 4) return false;
+    if (!tiles || tiles.length < (company.aim ? 2 : 4)) return false;
     company.road = pave(ways.marks(tiles));
     company.head = 0.5;
     company.halt = company.road.length - 2;
+    if (!townbound(company.order)) {
+      company.halt = Math.max(1, company.road.length - (company.order === 'seize' ? 1.6 : 0.4));
+      return true;
+    }
     const theirs = realm.buildings.filter((b) => b.clan === company.against);
     for (let k = 0; k < tiles.length; k++) {
       const [i, j] = tiles[k];
@@ -176,7 +211,7 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
   }
 
   function buildRam(company: Company): void {
-    if (company.order === 'raid' || company.raised < 6) return;
+    if (company.order === 'raid' || !townbound(company.order) || company.raised < 6) return;
     const mesh = field.armoury.forge('ram', company.clan);
     mesh.scale.setScalar(RAM_SIZE);
     realm.scene.add(mesh);
@@ -190,8 +225,11 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
     const { against, clan, order, centre } = company;
     const doctrine = field.doctrine(clan);
     const options: Target[] = [];
+    const { aim } = company;
+    if (order === 'seize') return aim?.outpost?.clan === against ? { x: aim.outpost.x, z: aim.outpost.z, prize: 'outpost', size: aim.outpost.size, standing: true, distance: gap(aim.outpost, centre), outpost: aim.outpost } : null;
+    if (order === 'prey') return stands(company.target, against) ? company.target : null;
     const add = (at: Point, prize: Prize, size: number, more: Partial<Target>) => options.push({ x: at.x, z: at.z, prize, size, standing: true, distance: gap(at, centre), ...more });
-    for (const b of realm.buildings) if (b.clan === against && !b.scrapped && b.type !== 'field') add({ x: b.cx, z: b.cz }, prizeOf(b.type), b.size, { b });
+    for (const b of realm.buildings) if (b.clan === against && !b.scrapped && !b.outpost && b.type !== 'field') add({ x: b.cx, z: b.cz }, prizeOf(b.type), b.size, { b });
     const site = field.works.site(against);
     const { progress } = field.works.of(against);
     if (site && !company.toppled && progress > 0.05 && progress < 1) add(site, 'creation', site.radius * 1.6, { floor: Math.max(0.02, progress - TOPPLED) });
@@ -209,10 +247,19 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
 
   const stands = (target: Target | null, against: Clan | null): boolean => {
     if (!target) return false;
+    if (target.outpost) return target.outpost.clan === against;
+    if (target.cart) return field.frontier.carts.includes(target.cart);
     if (target.b) return !target.b.scrapped;
     if (target.post) return !target.post.broken;
     if (target.floor !== undefined) return !!against && !!field.works.site(against) && field.works.of(against).progress > target.floor;
     return !!against && realm.within(against, () => realm.stock.food + realm.stock.wood + realm.stock.stone > 0);
+  };
+
+  const bowsIn = (company: Company) => company.members.reduce((sum, f) => sum + (f.rank === 'bow' ? 1 : 0), 0);
+  const shoulderToShoulder = (f: Fighter) => {
+    let beside = 0;
+    for (const other of f.company?.members ?? []) if (other !== f && other.fit && gap(other, f) < 0.95) beside++;
+    return beside >= 2;
   };
 
   function lookFor(f: Fighter, company: Company, reach: number): Fighter | null {
@@ -221,6 +268,7 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
     const bow = f.rank === 'bow';
     for (const other of active) {
       if (!other.fit || other.clan === f.clan || (other.perch && !bow) || !field.hostile(f.clan, other.clan)) continue;
+      if (outOfSight(other.company) !== outOfSight(company) && gap(f, other) > 1.6) continue;
       let away = Math.hypot(other.x - f.x, other.z - f.z);
       if (away >= reach) continue;
       if (company.stage === 'defend' && gap(other, field.hearth(company.clan)) > LEASH) continue;
@@ -235,6 +283,7 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
     return best;
   }
 
+  const outOfSight = (company: Company | null) => (company?.order === 'prey' || company?.order === 'waylay') && (company.stage === 'march' || company.stage === 'lurk');
   const menaces = (giant: Combatant, clan: Clan) => giant.clan !== clan && (!giant.clan || field.hostile(clan, giant.clan));
 
   function lookForGiant(f: Fighter): Combatant | null {
@@ -274,6 +323,7 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
     bloodied = realm.clock;
     const killer = by && typeof by !== 'string' ? by : null;
     if (killer) killer.veteran++;
+    if (killer && f.steel && realm.chance(0.5)) killer.trophies++;
     if (killer?.company) jolt(killer.company, 'kill');
     if (cause === 'blade' && f.enlisted && !f.grave && !dies(realm.rnd())) {
       f.hp = 0.6;
@@ -305,7 +355,13 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
     const { harm, block, shove: push } = STATS[f.rank];
     const bash = f.m.act === 'bash';
     const desperate = (f.company?.zest ?? 1) * (f.company?.lastStand ? 1.2 : 1);
-    const result = exchange({ harm: bash ? harm * 0.6 : f.rank === 'bow' ? 1 : harm, shove: bash ? 0.7 : push, might: f.might * desperate }, { hp: foe.hp, block: foe.swing > 0 ? block * 0.4 : STATS[foe.rank].block, reeling: foe.reel > 0 || foe.down > 0 }, realm.rnd);
+    const exposed = EXPOSED[aspect(f, foe)];
+    const locked = exposed.block === 1 && foe.company?.formation === 'wall' && shoulderToShoulder(foe) ? 0.16 : 0;
+    const charge = f.charge ? 1.45 : 1;
+    const weight = (bash ? harm * 0.6 : f.rank === 'bow' ? 1 : harm) * exposed.harm * charge;
+    const guard = (foe.swing > 0 ? block * 0.4 : STATS[foe.rank].block + locked) * exposed.block;
+    const result = exchange({ harm: weight, shove: (bash ? 0.7 : push) + (f.charge ? 0.35 : 0), might: f.might * desperate }, { hp: foe.hp, block: guard, reeling: foe.reel > 0 || foe.down > 0 }, realm.rnd);
+    f.charge = false;
     f.lunge = 0.16;
     if (result.blow === 'missed') return;
     if (result.blow === 'blocked') {
@@ -443,6 +499,39 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
     return ways.refuge(target, f.clan) ?? target;
   }
 
+  const armful = (company: Company) => SACK + (field.yards.has(company.clan, 'hoard') ? HOARDED : 0);
+
+  function shoulder(f: Fighter, company: Company, spoil: Spoil | null): void {
+    if (spoil) {
+      f.spoil = spoil;
+      realm.setCarry(f.m, LOADS[spoil.kind]);
+      field.sfx('arrive', 0.2);
+    }
+    f.home = true;
+    f.m.doing = spoil ? `Leaving ${company.against.name} with their ${spoil.kind}` : 'Leaving with nothing, briskly';
+  }
+
+  function robCart(f: Fighter, company: Company, cart: Cart, dt: number): void {
+    if (gap(f, cart) > 0.95) {
+      ways.travel(f, cart.x, cart.z, f.pace * 1.3, dt);
+      return;
+    }
+    field.frontier.scatter(cart);
+    realm.faceTo(f.m, cart.x, cart.z);
+    f.m.act = 'crouch';
+    f.m.actT += dt;
+    if (f.m.actT < GRAB) return;
+    f.m.act = null;
+    shoulder(f, company, takeShare(cart.load, armful(company)));
+  }
+
+  function holdOutpost(f: Fighter, company: Company): void {
+    if (f.m.act || f.cool > 0) return;
+    f.cool = realm.rr(1.4, 3);
+    f.m.hop = 0.3;
+    if (realm.chance(0.3)) realm.emote(f.m, f === company.captain ? 'exclaim' : 'star', 1);
+  }
+
   function sackPile(f: Fighter, company: Company, dt: number): void {
     f.m.act = 'crouch';
     f.m.actT += dt;
@@ -450,21 +539,16 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
     f.m.act = null;
     const spoil = realm.within(company.against, (): Spoil | null => {
       const { stock } = realm;
-      const kind = (['food', 'wood', 'stone'] as const).find((goods) => stock[goods] > 0);
+      const wanted = company.formation === 'horns' ? (['arms', 'food', 'wood', 'stone'] as const) : (['food', 'wood', 'stone'] as const);
+      const kind = wanted.find((goods) => stock[goods] > 0);
       if (!kind) return null;
-      const amount = Math.min(SACK, stock[kind]);
+      const amount = Math.min(armful(company), stock[kind]);
       stock[kind] -= amount;
       realm.updPile();
       return { kind, amount };
     });
-    if (spoil) {
-      f.spoil = spoil;
-      realm.setCarry(f.m, LOADS[spoil.kind]);
-      field.sfx('arrive', 0.2);
-    }
-    f.home = true;
+    shoulder(f, company, spoil);
     partingGift(f, company);
-    f.m.doing = spoil ? `Leaving ${company.against.name} with their ${spoil.kind}` : 'Leaving with nothing, briskly';
   }
 
   function volley(company: Company): void {
@@ -501,6 +585,10 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
   function press(f: Fighter, company: Company, dt: number): void {
     const { target } = company;
     if (!target) return;
+    if (target.cart) {
+      robCart(f, company, target.cart, dt);
+      return;
+    }
     f.stand ??= findStand(f, target);
     if (f.stuck > 1.5) {
       f.stuck = 0;
@@ -512,6 +600,7 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
     }
     realm.faceTo(f.m, target.x, target.z);
     if (target.pile) sackPile(f, company, dt);
+    else if (target.outpost) holdOutpost(f, company);
     else if (f.cool <= 0) swing(f, ACTS[f.rank]);
   }
 
@@ -527,9 +616,9 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
         realm.stock[kind] += amount;
         realm.updPile();
       });
-      company.spoils[kind] += amount;
+      company.spoils[kind === 'arms' ? 'ore' : kind] += amount;
       company.won = true;
-      realm.emote(f.m, kind === 'food' ? 'wheat' : kind, 1.6);
+      realm.emote(f.m, kind === 'food' ? 'wheat' : kind === 'wood' ? 'wood' : kind === 'arms' ? 'star' : 'stone', 1.6);
     }
     roster.discharge(f);
   }
@@ -546,7 +635,7 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
       f.m.doing = 'Getting up, crossly';
       return;
     }
-    if (!safe && realm.chance(0.5)) {
+    if (!safe && !survives(realm.rnd(), field.yards.has(f.clan, 'infirmary'))) {
       f.alive = false;
       realm.slay(f.m, 'blade', 'wounds');
       return;
@@ -603,9 +692,42 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
   }
 
   function lineUp(f: Fighter, company: Company, k: number, dt: number): void {
-    const bows = company.members.reduce((sum, other) => sum + (other.rank === 'bow' ? 1 : 0), 0);
-    arrayed(k, company.members.length, bows, company.centre, company.facing, place);
+    ranked(company.formation, k, company.members.length, bowsIn(company), company.centre, company.facing, place);
     if (!ways.open(place.x, place.z, f.clan) || ways.steer(f, place.x, place.z, f.pace * dt)) f.face = company.facing;
+  }
+
+  function goAround(f: Fighter, company: Company, k: number, dt: number): boolean {
+    if (company.formation !== 'horns' || k === 0 || f.rank === 'bow' || company.since > AROUND || !company.foe) return false;
+    const { foe, facing } = company;
+    const side = k % 2 ? -1 : 1;
+    const x = foe.centre.x + Math.cos(facing) * side * 2.6 + Math.sin(facing) * 1.6;
+    const z = foe.centre.z - Math.sin(facing) * side * 2.6 + Math.cos(facing) * 1.6;
+    if (gap(f, { x, z }) < 0.6 || !ways.wade(x, z, f.clan)) return false;
+    if (!pickFight(f, company, 1.1, dt)) ways.travel(f, x, z, f.pace * 1.3, dt);
+    return true;
+  }
+
+  function brawl(f: Fighter, company: Company, k: number, dt: number): void {
+    if (f.hp < f.full * 0.2 && nerve(company) < 0.9) {
+      f.home = true;
+      return;
+    }
+    if (company.phase !== 'melee') {
+      if (!pickFight(f, company, company.phase === 'form' ? 1.5 : 2, dt)) lineUp(f, company, k, dt);
+      return;
+    }
+    if (goAround(f, company, k, dt) || pickFight(f, company, SIGHT + 2, dt) || !company.foe) return;
+    ways.travel(f, company.foe.centre.x, company.foe.centre.z, f.pace, dt);
+  }
+
+  function lieInWait(f: Fighter, company: Company, k: number, dt: number): void {
+    const a = company.facing + (k - company.members.length / 2) * 0.75;
+    const out = 0.5 + (k % 3) * 0.55;
+    if (company.since < 6 && !ways.travel(f, company.anchor.x + Math.sin(a) * out, company.anchor.z + Math.cos(a) * out, f.pace, dt)) return;
+    f.m.act = 'crouch';
+    f.m.actT = 0.4;
+    f.m.doing = 'Being a bush';
+    f.face = company.facing;
   }
 
   function gather(f: Fighter, company: Company, k: number, dt: number): boolean {
@@ -658,6 +780,12 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
         break;
       case 'array':
         if (!pickFight(f, company, 2.4, dt)) lineUp(f, company, k, dt);
+        break;
+      case 'battle':
+        brawl(f, company, k, dt);
+        break;
+      case 'lurk':
+        lieInWait(f, company, k, dt);
         break;
       case 'assault':
         if (f.hp < f.full * 0.26 && field.doctrine(f.clan).nerve < 0.9) {
@@ -778,7 +906,7 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
   }
 
   function rout(company: Company): void {
-    if (rallies(nerve(company), company.tried, realm.rnd()) && company.captain?.fit) {
+    if (rallies(nerve(company) + (field.yards.has(company.clan, 'chapel') ? 0.25 : 0), company.tried, realm.rnd()) && company.captain?.fit) {
       company.tried++;
       company.heart = 0.5;
       company.forgiven = company.lost;
@@ -806,6 +934,150 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
     turnTo(company, 'withdraw');
   }
 
+  function encounter(company: Company): Company | null {
+    if (company.order === 'prey') return null;
+    const relieving = company.order === 'relief' || company.order === 'meet';
+    let best: Company | null = null;
+    let least = CONTACT;
+    for (const other of companies) {
+      if (other === company || other.order === 'prey' || !field.hostile(company.clan, other.clan) || !(OPEN.includes(other.stage) || (relieving && other.stage === 'assault'))) continue;
+      const away = gap(company.centre, other.centre);
+      const notice = company.order === 'waylay' || other.order === 'waylay' ? STEALTHY : company.order === 'raid' || other.order === 'raid' ? BRUSH : CONTACT;
+      if (away >= Math.min(least, notice)) continue;
+      least = away;
+      best = other;
+    }
+    return best;
+  }
+
+  function squareUp(company: Company, foe: Company, surprised: boolean): void {
+    if (company.stage === 'battle') return;
+    company.resume = company.stage === 'assault' ? 'assault' : 'march';
+    company.foe = foe;
+    company.anchor = { x: company.centre.x, z: company.centre.z };
+    turnTo(company, 'battle');
+    company.phase = surprised ? 'melee' : 'form';
+    if (!surprised) company.facing = Math.atan2(foe.centre.x - company.centre.x, foe.centre.z - company.centre.z);
+    say(company, surprised ? 'Being ambushed, and objecting' : `Facing ${foe.clan.name} across a field`);
+  }
+
+  function giveBattle(company: Company, foe: Company): void {
+    squareUp(foe, company, false);
+    squareUp(company, foe, false);
+    field.sfx('horn', 0.9);
+    field.herald({ kind: 'battle', by: company.clan, on: foe.clan }, { x: (company.centre.x + foe.centre.x) / 2, z: (company.centre.z + foe.centre.z) / 2, half: 9 });
+  }
+
+  function spring(company: Company, foe: Company): void {
+    squareUp(foe, company, true);
+    squareUp(company, foe, true);
+    company.facing = Math.atan2(foe.centre.x - company.centre.x, foe.centre.z - company.centre.z);
+    say(company, 'No longer being a bush');
+    for (const f of company.members) {
+      f.m.act = null;
+      f.m.hop = 0.3;
+      f.charge = true;
+    }
+    for (const f of foe.members) f.reel = Math.max(f.reel, realm.rr(0.4, 1.2));
+    jolt(foe, 'ambush');
+    field.sfx('horn', 0.8);
+    field.herald({ kind: 'battle', by: company.clan, on: foe.clan }, { ...foe.centre, half: 9 });
+  }
+
+  function moveOn(company: Company): void {
+    company.foe = null;
+    if (!townbound(company.order) && company.order !== 'seize') {
+      company.won = true;
+      turnTo(company, 'withdraw');
+      return;
+    }
+    say(company, `Marching on ${company.against.name}`);
+    if (company.resume === 'march' && company.road) company.head = nearestOn(company.road, company.centre);
+    turnTo(company, company.resume);
+  }
+
+  function clash(company: Company, left: number, dt: number): void {
+    const { foe, formation, anchor } = company;
+    if (!foe?.members.length || foe.stage === 'over' || foe.stage === 'withdraw' || gap(company.centre, foe.centre) > LOST_SIGHT) {
+      moveOn(company);
+      return;
+    }
+    const away = gap(company.centre, foe.centre);
+    if (company.phase === 'melee') {
+      if (company.since > LONGEST_FIGHT && left <= standing(foe)) turnTo(company, 'withdraw');
+      return;
+    }
+    company.facing = Math.atan2(foe.centre.x - anchor.x, foe.centre.z - anchor.z);
+    if (company.phase === 'close') {
+      const step = CLOSING[formation] * dt;
+      const x = anchor.x + Math.sin(company.facing) * step;
+      const z = anchor.z + Math.cos(company.facing) * step;
+      if (ways.wade(x, z, company.clan)) company.anchor = { x, z };
+    } else if (company.since > DRESSING) {
+      company.phase = 'close';
+      company.since = 0;
+    }
+    if (away < MELEE || company.since > 14 || company.members.some((f) => f.foe?.fit && f.rank !== 'bow' && gap(f, f.foe) < 1.1)) {
+      company.phase = 'melee';
+      company.since = 0;
+      field.sfx('horn', 0.6);
+      for (const f of company.members) {
+        f.m.hop = 0.3;
+        f.charge = formation === 'wedge' || formation === 'lance';
+      }
+      return;
+    }
+    company.centre = company.anchor;
+  }
+
+  function wait(company: Company): void {
+    const { quarry } = company.aim ?? {};
+    if (quarry && OPEN.includes(quarry.stage)) company.facing = Math.atan2(quarry.centre.x - company.anchor.x, quarry.centre.z - company.anchor.z);
+    const pointless = quarry && (quarry.stage === 'over' || quarry.stage === 'withdraw');
+    if (!pointless && company.since < (WAITS[company.order] ?? 25)) return;
+    company.won = false;
+    turnTo(company, 'withdraw');
+  }
+
+  function lurk(company: Company): void {
+    company.centre = company.anchor;
+    const near = (at: Point) => company.members.some((f) => f.fit && gap(f, at) < AMBUSH);
+    if (company.order === 'prey') {
+      const cart = field.frontier.carts.find((one) => one.clan === company.against && near(one));
+      if (cart) {
+        company.target = { x: cart.x, z: cart.z, prize: 'cart', size: 0.6, standing: true, distance: 0, cart };
+        company.aimed = 30;
+        turnTo(company, 'assault');
+        say(company, 'Relieving a cart of its burden');
+        field.sfx('horn', 0.5);
+        for (const f of company.members) f.m.act = null;
+        return;
+      }
+    } else {
+      const prey = companies.find((other) => other !== company && field.hostile(company.clan, other.clan) && OPEN.includes(other.stage) && other.members.some((f) => f.fit && near(f)));
+      if (prey) {
+        spring(company, prey);
+        return;
+      }
+    }
+    wait(company);
+    if (company.stage === 'withdraw') for (const f of company.members) f.m.act = null;
+  }
+
+  function takeOutpost(company: Company, dt: number): void {
+    const post = company.aim?.outpost;
+    if (!post) return;
+    const near = company.members.filter((f) => f.fit && gap(f, post) < post.size * 0.5 + 1.6).length;
+    const contested = active.some((other) => other.fit && field.hostile(company.clan, other.clan) && gap(other, post) < 4);
+    company.grip = near >= 2 && !contested ? company.grip + dt : Math.max(0, company.grip - dt);
+    if (company.grip < HOLD_FAST) return;
+    field.frontier.seize(post, company.clan);
+    field.sfx('horn', 0.7);
+    company.won = true;
+    company.razed++;
+    turnTo(company, 'withdraw');
+  }
+
   function standing(company: Company): number {
     let count = 0;
     for (const f of company.members) if (f.alive && f.enlisted && !f.grave && !f.home && !f.fled) count++;
@@ -830,21 +1102,26 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
     if (company.stage !== 'withdraw' && company.stage !== 'muster' && !company.lastStand && (wavers(company.heart) || (company.stage !== 'defend' && breaksOff(company.lost - company.forgiven, company.raised - company.forgiven, field.doctrine(clan))))) rout(company);
     recentre(company);
     const left = standing(company);
+    if (company.stage === 'march' || company.stage === 'array') {
+      const met = encounter(company);
+      if (met) giveBattle(company, met);
+    }
     switch (company.stage) {
       case 'muster': {
         company.facing = Math.atan2(field.hearth(against).x - hearth.x, field.hearth(against).z - hearth.z);
         const posted = company.members.filter((f) => f.stand).length;
-        if ((posted >= company.members.length * 0.85 && company.since > 7) || company.since > 34) {
+        const brisk = !townbound(company.order);
+        if ((posted >= company.members.length * (brisk ? 0.6 : 0.85) && company.since > (brisk ? 2.5 : 7)) || company.since > (brisk ? 13 : 34)) {
           for (const f of company.members) if (!f.ready) roster.discharge(f);
-          if (posted < 3 || !plan(company)) {
+          if (posted < (brisk ? 2 : 3) || !plan(company)) {
             turnTo(company, 'withdraw');
             break;
           }
           buildRam(company);
           turnTo(company, 'march');
-          say(company, `Marching on ${against.name}`);
-          field.sfx('horn', 0.8);
-          field.herald({ kind: 'march', by: clan, on: against, size: company.members.length }, company.centre);
+          say(company, ERRANDS[company.order] ?? `Marching on ${against.name}`);
+          field.sfx('horn', brisk ? 0.5 : 0.8);
+          if (!brisk) field.herald({ kind: 'march', by: clan, on: against, size: company.members.length }, company.centre);
         }
         break;
       }
@@ -852,13 +1129,27 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
         const fighting = company.members.some((f) => f.foe);
         placeOn(company.road, company.head, 0, place);
         const lag = gap(company.centre, place);
-        if (!fighting && lag < 2.2 + company.members.length * 0.24) company.head += dt * (company.order === 'raid' ? 1.75 : 1.42);
+        if (!fighting && lag < 2.2 + company.members.length * 0.24) company.head += dt * (company.order === 'siege' || company.order === 'crusade' ? 1.42 : 1.75);
         if (company.head >= company.halt || company.since > 160) {
-          const there = field.hearth(against);
+          const there = company.aim?.quarry?.centre ?? company.aim?.at ?? field.hearth(against);
           placeOn(company.road, company.head, 0, place);
           company.facing = Math.atan2(there.x - place.x, there.z - place.z);
           company.centre = { x: place.x, z: place.z };
+          company.anchor = company.centre;
+          if (company.order === 'seize') {
+            turnTo(company, 'assault');
+            say(company, 'Taking the place over');
+            break;
+          }
+          if (company.order === 'waylay' || company.order === 'prey') {
+            turnTo(company, 'lurk');
+            break;
+          }
           turnTo(company, 'array');
+          if (!townbound(company.order)) {
+            say(company, 'Waiting for them, in good order');
+            break;
+          }
           if (company.order === 'raid') break;
           field.sfx('horn', 1);
           field.herald({ kind: 'siege', by: clan, on: against }, { x: place.x, z: place.z, half: 9 });
@@ -869,6 +1160,10 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
       case 'array': {
         placeOn(company.road, company.halt, 0, place);
         company.centre = { x: place.x, z: place.z };
+        if (!townbound(company.order)) {
+          wait(company);
+          break;
+        }
         if (company.since < (company.order === 'raid' ? 0.6 : 4.5)) break;
         turnTo(company, 'assault');
         field.sfx('horn', 0.7);
@@ -881,7 +1176,15 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
         if (field.works.ready(clan)) unleash(company);
         break;
       }
+      case 'battle':
+        clash(company, left, dt);
+        break;
+      case 'lurk':
+        lurk(company);
+        break;
       case 'assault': {
+        if (company.order === 'seize') takeOutpost(company, dt);
+        if (company.stage !== 'assault') break;
         company.aimed -= dt;
         if (!stands(company.target, against) || company.aimed <= 0) {
           const before = company.target;
@@ -993,11 +1296,11 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
       return bloodied;
     },
     ableIn,
-    raise(clan, against, order, size) {
+    raise(clan, against, order, size, aim) {
       const people = ableIn(clan).sort((a, b) => roster.of(b).hp / roster.of(b).full - roster.of(a).hp / roster.of(a).full).slice(0, size);
       if (people.length < 3) return null;
       field.sfx('arm', 0.7);
-      return form(clan, against, order, 'muster', people);
+      return form(clan, against, order, 'muster', people, aim);
     },
     rouse(clan, against, most) {
       const guard = companies.find((company) => company.clan === clan && company.stage === 'defend');
@@ -1017,7 +1320,7 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
       turnTo(company, 'withdraw');
     },
     guardOf: (clan) => companies.find((company) => company.clan === clan && company.stage === 'defend') ?? null,
-    abroad: (clan) => companies.find((company) => company.clan === clan && company.stage !== 'defend' && company.stage !== 'over') ?? null,
+    afield: (clan) => companies.filter((company) => company.clan === clan && company.stage !== 'defend' && company.stage !== 'over'),
     hurt,
     mourned(f) {
       f.alive = false;

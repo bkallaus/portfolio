@@ -49,7 +49,7 @@ export function createGreatWorks(realm: Realm, stage: Stage, herald: Herald): Gr
     if (sites.has(clan) || !established(people, realm.day)) return;
     const land: Land = { size: realm.N, open: realm.openGrass, clear: realm.passable, ours: (i, j) => realm.turfAt(i, j) === clan.id };
     let town = 5;
-    for (const b of realm.buildings) if (b.clan === clan && b.type !== 'field') town = Math.max(town, Math.min(SPAN, Math.hypot(b.i0 - hearth.i, b.j0 - hearth.j)));
+    for (const b of realm.buildings) if (b.clan === clan && b.type !== 'field' && !b.outpost) town = Math.max(town, Math.min(SPAN, Math.hypot(b.i0 - hearth.i, b.j0 - hearth.j)));
     const { lake } = realm, water = of(clan).creation.kind === 'dragon' ? { i: realm.tI(lake.x), j: realm.tJ(lake.z) } : null;
     const plot = chooseSite(land, { hearth, town, water, rival: rivalOf(clan) });
     if (plot) settle(clan, plot, land);

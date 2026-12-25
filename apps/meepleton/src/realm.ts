@@ -1,0 +1,228 @@
+import type * as Three from 'three';
+
+export type Phase = 'night' | 'dawn' | 'work' | 'evening';
+export type Paint = string | Three.Material;
+export type Routine = Generator<undefined, unknown, number>;
+
+export type Point = { x: number; z: number };
+
+export type Building = {
+  id: number;
+  type: string;
+  done: boolean;
+  street: string;
+  cx: number;
+  cz: number;
+  size: number;
+  grow?: number;
+  roofTop?: number;
+  occupants: number;
+  T: { cap: number; label: string };
+};
+
+export type Meeple = Point & {
+  id: number;
+  name: string;
+  role: 'builder' | 'woodcutter' | 'miner' | 'farmer';
+  color: string;
+  age: number;
+  elder?: boolean;
+  since: number;
+  busy: string;
+  act: string | null;
+  actT: number;
+  doing: string;
+  hop: number;
+  face: number;
+  moving: boolean;
+  speed: number;
+  inside: Building | null;
+  riding: Meeple | null;
+  home: Building | null;
+  partner: Meeple | null;
+  parents?: Meeple[];
+  dog: { name: string } | null;
+  co: Routine | null;
+  g: Three.Group;
+  b: Three.Group;
+  hat: Three.Group;
+  tally: { trees: number; stone: number; build: number; pave: number; food: number; plant: number };
+  bonds: Map<Meeple, number>;
+};
+
+export type Tree = Point & { i: number; j: number; state: string; kind: string; bloom?: number };
+
+export type Gate = Point & { i: number; j: number; dx: number; dz: number; flare: number; hostile: number };
+
+export type Emission = {
+  n?: number;
+  color: string | string[];
+  v?: number;
+  vx?: number;
+  vz?: number;
+  vy?: [number, number];
+  size?: number;
+  life?: [number, number];
+  grav?: number;
+  grow?: number;
+  drag?: number;
+  spread?: number;
+  sx?: number;
+  sy?: number;
+  sz?: number;
+  spin?: number;
+  glow?: boolean;
+  keep?: boolean;
+  fall?: boolean;
+  flat?: boolean;
+};
+
+export type Pool = { slot: number };
+
+export type Realm = {
+  THREE: typeof Three;
+  scene: Three.Scene;
+  camera: Three.OrthographicCamera;
+  renderer: Three.WebGLRenderer;
+  canvas: HTMLCanvasElement;
+  N: number;
+  HALF: number;
+  SEED: number;
+  DAY: number;
+  reduced: boolean;
+  gold: string;
+  stock: { wood: number; stone: number; food: number };
+  meeples: Meeple[];
+  buildings: Building[];
+  trees: (Tree | null)[];
+  hearth: Point & { i: number; j: number };
+  pile: Point & { i: number; j: number };
+  weather: { kind: string; want: string; wet: number; storm?: boolean };
+  stars: Three.Material[];
+  meepleGeo: Three.BufferGeometry;
+  eyeGeo: Three.BufferGeometry;
+
+  rnd(): number;
+  rr(lo: number, hi: number): number;
+  ri(lo: number, hi: number): number;
+  pick<T>(list: readonly T[]): T;
+  chance(p: number): boolean;
+  clamp(v: number, lo: number, hi: number): number;
+  lerp(a: number, b: number, t: number): number;
+  smooth(t: number): number;
+  hash(i: number, j: number, k: number): number;
+  wx(i: number): number;
+  wz(j: number): number;
+  tI(x: number): number;
+  tJ(z: number): number;
+  inb(i: number, j: number): boolean;
+  esc(text: string): string;
+  plainKey(e: KeyboardEvent): boolean;
+  andList(names: string[]): string;
+
+  part(parent: Three.Object3D, geo: Three.BufferGeometry, paint: Paint, x?: number, y?: number, z?: number, outline?: number | boolean): Three.Mesh;
+  boxG(w: number, h: number, d: number): Three.BufferGeometry;
+  cylG(top: number, bottom: number, h: number, sides?: number): Three.BufferGeometry;
+  spire(parent: Three.Object3D, a: number, b: number, h: number, paint: Paint, bend?: number, x?: number, y?: number, z?: number): Three.Group;
+  warBanner(parent: Three.Object3D, x: number, z: number, h: number, color?: string): void;
+  crystals(parent: Three.Object3D, x: number, z: number, size: number, mat: Three.Material, n?: number): void;
+  mat(color: string): Three.MeshToonMaterial;
+  glow(color: string, emissive: string, power: number): Three.MeshToonMaterial;
+  bake(root: Three.Object3D, skip?: Three.Object3D[]): void;
+  fuse(geos: Three.BufferGeometry[]): Three.BufferGeometry;
+  iconCanvas(name: string): HTMLCanvasElement;
+  addIcon(name: string, rows: string[]): void;
+  addTone(key: string, color: string): void;
+
+  emit(x: number, y: number, z: number, o: Emission): void;
+  ripple(x: number, z: number, size?: number, life?: number): void;
+  emote(m: Meeple, icon: string, seconds?: number): void;
+  worldEmote(x: number, y: number, z: number, icon: string, seconds?: number, rise?: number): void;
+  after(seconds: number, fn: () => void): void;
+  addPool(x: number, z: number, size: number, color: string): Pool | null;
+  setPool(pool: Pool | null, strength: number): void;
+
+  passable(i: number, j: number): boolean;
+  reached(i: number, j: number): boolean;
+  astar(si: number, sj: number, ti: number, tj: number): [number, number][] | null;
+  nearestReached(i: number, j: number): [number, number] | null;
+  openGrass(i: number, j: number): boolean;
+  isWater(x: number, z: number): boolean;
+  grassNear(at: Point, r: number, pred?: (i: number, j: number) => boolean): [number, number] | null;
+  computeReach(): void;
+  blockTile(i: number, j: number): void;
+  plant(i: number, j: number, grow: number): Tree | null;
+  bloomTree(t: Tree, untilClock: number): void;
+  shakeTree(t: Tree, seconds: number): void;
+  repaintTree(t: Tree): void;
+  repaintField(b: Building): void;
+
+  wait(seconds: number): Routine;
+  walkTo(m: Meeple, i: number, j: number, exact?: boolean): Generator<undefined, boolean, number>;
+  walkNear(m: Meeple, i: number, j: number, size?: number): Generator<undefined, boolean, number>;
+  moveTo(m: Meeple, x: number, z: number, pace?: number): Routine;
+  goOut(m: Meeple): Routine;
+  enterB(m: Meeple, b: Building): Generator<undefined, boolean, number>;
+  doAct(m: Meeple, act: string, seconds: number, onBeat?: (beat: number) => void): Routine;
+  claim(m: Meeple, routine: Routine): void;
+  faceTo(m: Meeple, x: number, z: number): void;
+  setTool(m: Meeple, tool: string | null): void;
+  setCarry(m: Meeple, item: string | null): void;
+  bond(a: Meeple, b: Meeple, amount: number): void;
+  bondOf(a: Meeple, b: Meeple): number;
+
+  logEvent(html: string): void;
+  toast(kicker: string, text: string, urgent?: boolean): void;
+  announce(text: string): void;
+  select(o: Meeple | Building | null): void;
+  celebrate(): void;
+  updPile(): void;
+  savePref(key: string, value: string | number): void;
+  loadPref(key: string): string | null;
+  groundAt(clientX: number, clientY: number): Three.Vector3 | null;
+
+  phase(): Phase;
+  dayT(): number;
+  seasonNow(): number;
+  isFestival(): boolean;
+  isRaining(): boolean;
+  setWeather(kind: 'clear' | 'rain' | 'snow', seconds: number, storm?: boolean): void;
+  rainbow(seconds: number): void;
+  bolt(): void;
+  flash(x: number, y: number, z: number, color: string, power: number): void;
+  shake(power: number): void;
+  setOmen(strength: number): void;
+  cine(seconds: number, half: number, x?: number, z?: number, track?: Point | null): void;
+  endCine(): void;
+  swoop(): void;
+
+  onTap: ((clientX: number, clientY: number) => boolean) | null;
+  cardLines: ((m: Meeple) => string)[];
+  greeting: (m: Meeple) => string;
+
+  on(kind: 'sim', fn: (dt: number) => void): void;
+  on(kind: 'frame', fn: (dt: number, raw: number, now: number) => void): void;
+  on(kind: 'day', fn: (day: number) => void): void;
+  on(kind: 'meeple', fn: (m: Meeple) => void): void;
+  on(kind: 'bond', fn: (a: Meeple, b: Meeple) => void): void;
+  on(kind: 'built', fn: (b: Building) => void): void;
+
+  readonly clock: number;
+  readonly day: number;
+  readonly nightF: number;
+  readonly speed: number;
+  readonly gate: Gate | null;
+  readonly lake: Point;
+  readonly selected: Meeple | Building | null;
+  readonly follow: Meeple | null;
+  readonly camHalf: number;
+  readonly focus: Three.Vector3;
+  readonly az: number;
+  readonly touring: boolean;
+};
+
+declare global {
+  interface Window {
+    __realm?: Realm;
+  }
+}

@@ -5,7 +5,20 @@ import { test, expect, type Page } from '@playwright/test';
 const THREE_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 const threeSource = readFileSync(createRequire(import.meta.url).resolve('three/build/three.min.js'));
 
+type Miracle = 'storm' | 'bloom' | 'meteor' | 'champions' | 'titan' | 'dragon';
+
 type Hooks = {
+  reign: {
+    cast: (kind: Miracle, x?: number, z?: number) => boolean;
+    readonly living: Miracle[];
+    readonly armed: Miracle | null;
+    readonly prayer: { kind: Miracle; text: string } | null;
+    hearPrayer: () => void;
+    ledger: { readonly faith: number; earn: (n: number) => void };
+    souls: { readonly believers: number };
+    battle: { readonly active: boolean; raid: (size?: number) => boolean };
+  };
+  realm: { stock: { food: number; wood: number; stone: number }; scene: { children: unknown[] } };
   step: (sec: number) => void;
   meeples: { id: number; name: string; co: Generator | null; doing: string; x: number; z: number; elder?: boolean }[];
   buildings: { done: boolean; tileRoof?: boolean }[];
@@ -49,7 +62,7 @@ async function open(page: Page, query = '?seed=4242') {
   });
   await serveThree(page);
   await page.goto(`/meepleton/${query}`);
-  await page.waitForFunction(() => !!window.__mt);
+  await page.waitForFunction(() => !!window.__mt?.reign);
 }
 
 const sign = (page: Page) => page.locator('#sign');
@@ -64,7 +77,7 @@ test.describe('meepleton boots', () => {
     await expect(page.locator('#rank')).toHaveText('Camp');
     await expect(page.locator('#clock')).toContainText('Day 1');
     await expect(page.locator('#stats .stat')).toHaveCount(6);
-    await expect(page.locator('#logList')).toContainText('founded Meepleton');
+    await expect(page.locator('#logList')).toContainText('named it Meepleton');
     expect(await page.evaluate(() => window.__mt.meeples.length)).toBe(4);
     await expect(fallback(page)).toBeHidden();
     expect(errors).toEqual([]);
@@ -276,7 +289,7 @@ test.describe('meepleton controls', () => {
     await page.keyboard.press('2');
     await page.keyboard.press('m');
     await page.reload();
-    await page.waitForFunction(() => !!window.__mt);
+    await page.waitForFunction(() => !!window.__mt?.reign);
     await expect(page.getByRole('button', { name: '2x' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#minimap')).toBeVisible();
   });
@@ -299,6 +312,129 @@ test.describe('meepleton controls', () => {
     await expect(page.locator('#sr')).toContainText(name);
     await page.keyboard.press('Escape');
     await expect(card).toBeHidden();
+  });
+});
+
+test.describe('meepleton powers', () => {
+  const power = (page: Page, name: string) => page.locator('#powers').getByRole('button', { name: new RegExp(`^${name}`) });
+  const faith = (page: Page) => page.evaluate(() => window.__mt.reign.ledger.faith);
+
+  test('the opening steps aside for whoever starts playing', async ({ page }) => {
+    await open(page);
+    const opening = page.locator('#opening');
+    await expect(opening).toContainText('young god');
+    await page.getByRole('button', { name: 'Wake quietly' }).click();
+    await expect(opening).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Sound' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('waking with music turns the sound on', async ({ page }) => {
+    const errors = collectErrors(page);
+    await open(page);
+    await page.getByRole('button', { name: 'Wake with music' }).click();
+    const sound = page.getByRole('button', { name: 'Sound' });
+    await expect(sound).toHaveAttribute('aria-pressed', 'true');
+    await sound.click();
+    await expect(sound).toHaveAttribute('aria-pressed', 'false');
+    expect(errors).toEqual([]);
+  });
+
+  test('an aimed power waits for a tap on the island', async ({ page }) => {
+    await open(page);
+    await power(page, 'Meteor').click();
+    await expect(power(page, 'Meteor')).toHaveAttribute('aria-pressed', 'true');
+    const before = await page.evaluate(() => window.__mt.realm.stock.wood);
+    await page.locator('#view').click({ position: { x: 640, y: 380 } });
+    await expect(power(page, 'Meteor')).toHaveAttribute('aria-pressed', 'false');
+    expect(await faith(page)).toBe(6);
+    await page.evaluate(() => window.__mt.step(3));
+    expect(await page.evaluate(() => window.__mt.realm.stock.wood)).toBeGreaterThanOrEqual(before + 4);
+  });
+
+  test('Escape puts a power away and Enter casts it without a mouse', async ({ page }) => {
+    await open(page);
+    await page.keyboard.press('b');
+    await expect(power(page, 'Bloom')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    await expect(power(page, 'Bloom')).toHaveAttribute('aria-pressed', 'false');
+    expect(await faith(page)).toBe(9);
+    await page.keyboard.press('b');
+    await page.keyboard.press('Enter');
+    expect(await faith(page)).toBe(7);
+  });
+
+  test('a power that costs too much says what is missing', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => window.__mt.reign.cast('dragon'));
+    await power(page, 'Dragon').click();
+    await expect(page.locator('#traySay')).toContainText('only the one dragon');
+    await power(page, 'Titan').click();
+    await expect(page.locator('#traySay')).toContainText('needs 5 more faith');
+  });
+
+  test('the dragon flies, makes believers and leaves nothing behind', async ({ page }) => {
+    const errors = collectErrors(page);
+    await open(page);
+    const before = await page.evaluate(() => {
+      window.__mt.reign.cast('dragon');
+      return window.__mt.realm.scene.children.length;
+    });
+    expect(before).toBeGreaterThan(0);
+    await page.evaluate(() => window.__mt.step(45));
+    expect(await page.evaluate(() => window.__mt.reign.living)).not.toContain('dragon');
+    expect(await page.evaluate(() => window.__mt.reign.souls.believers)).toBeGreaterThan(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('answering a prayer pays more faith than it costs', async ({ page }) => {
+    await open(page);
+    const net = await page.evaluate(() => {
+      const { reign } = window.__mt;
+      reign.hearPrayer();
+      const kind = reign.prayer?.kind ?? 'storm';
+      reign.ledger.earn(12);
+      reign.cast('bloom');
+      reign.cast('bloom');
+      reign.cast('bloom');
+      const start = reign.ledger.faith;
+      const cast = reign.cast(kind);
+      return { cast, answered: reign.prayer === null, start, end: reign.ledger.faith };
+    });
+    expect(net.cast).toBe(true);
+    expect(net.answered).toBe(true);
+    expect(net.end).toBeGreaterThan(net.start - 3);
+  });
+
+  test('raiders never take more than there is and the town survives them', async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = collectErrors(page);
+    await open(page);
+    expect(await page.evaluate(() => window.__mt.reign.battle.raid(5))).toBe(true);
+    await expect(page.locator('#traySay')).toContainText('Raiders');
+    await page.evaluate(() => {
+      for (let k = 0; k < 10 && window.__mt.reign.battle.active; k++) window.__mt.step(20);
+    });
+    const after = await page.evaluate(() => ({
+      active: window.__mt.reign.battle.active,
+      low: Math.min(...Object.values(window.__mt.realm.stock)),
+      meeples: window.__mt.meeples.length,
+    }));
+    expect(after.active).toBe(false);
+    expect(after.low).toBeGreaterThanOrEqual(0);
+    expect(after.meeples).toBeGreaterThanOrEqual(4);
+    expect(errors).toEqual([]);
+  });
+
+  test('every power fits under a thumb on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    await page.getByRole('button', { name: 'Wake quietly' }).click();
+    for (const name of ['Storm', 'Bloom', 'Meteor', 'Champions', 'Titan', 'Dragon']) {
+      const box = await power(page, name).boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(44);
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 });
 

@@ -1,0 +1,206 @@
+export const SHARED_GENERAL = [
+  'The realm is broken, but the bread rose. One takes the day as it comes.',
+  'We came through the gate with four blankets. Now look at us. Six.',
+  'Somewhere a throne stands empty. I would only put laundry on it.',
+  'My grandmother rode to war on an elk. I have a wheelbarrow.',
+  'Two armies fell upon this very spot. It is marvellous for leeks.',
+  'I found a crown in the mud. It fits the hen.',
+  'The old kings lie beneath us. I try to walk softly near supper.',
+  'That broken column is older than sorrow. I dry my socks on it.',
+  'An enchanted sword, and it will not cut cheese. What is it for?',
+  'The gate opened on a hundred worlds. I chose the one with a pond.',
+];
+
+export const SHARED = {
+  rain: [
+    'It is raining on the just, the unjust, and the washing.',
+    'The crystals hum when it rains. So does the roof, but less well.',
+    'A puddle has formed at my door. I have decided it is a moat.',
+    'Umbrellas up. From above we must look like mushrooms at war.',
+  ],
+  storm: [
+    'Thunder. Somebody up there has dropped the good pan.',
+    'The sky is at war with itself. I have brought in the cushions.',
+    'I count between the flash and the bang. I count from under the bed.',
+    'If the wind wants the tent, the wind may ask for it politely.',
+  ],
+  snow: [
+    'Snow to the knee. On us, that is not a great deal of snow.',
+    'The rooftops look like puddings. It is hard to feel grim.',
+    'My scarf has frozen to my chin. We move as one now.',
+    'The ruins look softer in the snow, as if the war had been a rumour.',
+  ],
+  night: [
+    'The gate glows all night. It is no help to sleep, but it is pretty.',
+    'The lamps are lit. Let the dark come and find us tidy.',
+    'The fire is low. Somebody must get up. Everyone is very still.',
+    'The moon hangs over us like a lamp somebody forgot.',
+  ],
+  hungry: [
+    'The pantry holds one onion and a great deal of courage.',
+    'We shared one loaf between all of us. It was mostly ceremony.',
+    'I have tightened my belt. The belt has asked for terms.',
+    'Bread is only a rumour this morning.',
+  ],
+  homeless: [
+    'I came through a gate between worlds, and I sleep beside a cart.',
+    'They say my house is planned. I have been shown some string.',
+    'All I own is in this bundle. It is mostly a second bundle.',
+    'A roof would be nice. I am not proud. Even a low one.',
+  ],
+  parent: [
+    'The little one sleeps at last. We speak only by eyebrow.',
+    'Everyone says the baby looks like a small, angry general.',
+    'I have not slept since the birth. I saw a colour with no name.',
+    'It holds my thumb the way a king holds a sword.',
+  ],
+  sweetheart: [
+    "{friend} looked at me for two whole turnips' worth of time.",
+    "I keep walking past {friend}'s door. It is not on the way.",
+    'If {friend} asks, I was admiring the door frame.',
+    'I saved a seat for {friend}. I am guarding it like a bridge.',
+  ],
+  love: [
+    '{partner} and I share a blanket, a lantern and one good knife.',
+    'I brought {partner} a crystal from the ruins. We keep string on it.',
+    '{partner} saved me the crusty end. There are sagas about less.',
+    '{partner} and I fell out over a lid. Peace was signed by supper.',
+  ],
+  dog: [
+    '{dog} has slain a slipper. We buried it with honours.',
+    '{dog} barked at the wind, and the wind left. I am only reporting it.',
+    'Of all the laps in the realm, {dog} chose mine.',
+    'I told {dog} everything. {dog} has asked for ham.',
+  ],
+  friend: [
+    '{friend} and I have a handshake. It takes most of the morning.',
+    'I would follow {friend} into battle, or as far as the well.',
+    '{friend} owes me an egg. It is what holds us together.',
+    '{friend} knows what I did with the good ladle, and has said nothing.',
+  ],
+  elder: [
+    'I remember when this was all grass, and two tents, and shouting.',
+    'I have earned this sit.',
+    'The young run everywhere. The pond will still be there.',
+    'They call me elder now. It comes with a chair and no instructions.',
+  ],
+  raid: [
+    'The gate is green. The gate is never green for anything nice.',
+    'Hide the pies. No, the good pies. No, better than that.',
+    'They are only bones. We have bones as well, and also lunch.',
+    'Bar the door. Leave the window, I have washing out.',
+    'Skeletons again, and I have just swept.',
+    'They came through a hole in the world for a pie. I am nearly flattered.',
+  ],
+  festival: [
+    'The bunting is up. I wept. I blamed the onions.',
+    'Nobody may be sad tonight. It has been announced.',
+    'I have been asked to carry the ceremonial spoon.',
+    'We dance because our ancestors did, and because of the punch.',
+  ],
+  news: [
+    '{from} swears to {tale}. Who would invent that?',
+    'I asked {from} how big it was. {from} ran out of arms.',
+    '{from} says it was {tale}. I am sleeping in my boots.',
+    '{from} has told it twice now. It was larger the second time.',
+    'So there is somebody up there, and {from} met them before I did.',
+    'Now {from} has {tale}, and nobody asks after my cough.',
+  ],
+  doubt: [
+    'If there is a god, it has not helped me find my other boot.',
+    'If somebody is watching, I would ask them to look away on bath days.',
+    'The weather is only weather. I have looked behind it.',
+    'I do not hold with gods. I leave out a biscuit, but only in case.',
+    'I trust the stew pot. The stew pot has never been vague.',
+    'A god, on a shard this size? Where would it sit?',
+  ],
+  hearsay: [
+    'They say there is a god. I have started wiping my feet for it.',
+    '{from} swears it happened. I was indoors, looking for a sock.',
+    'I believe in it, on balance. {from} is a poor liar.',
+    'I look up now and then, just to be civil.',
+  ],
+  faith: [
+    'I leave the bigger slice on the sill now. It knows why.',
+    'Our god is young, I think. It has a heavy hand, and means well.',
+    'I look up more than I did. I have walked into the well twice.',
+    'Of all the pieces of the broken world, it saw this one. It saw us.',
+    'I pray quietly. One does not shout at someone who can do that.',
+    'I do wonder whether it has eaten.',
+  ],
+};
+
+export const SEASONS: readonly (readonly string[])[] = [
+  [
+    'Thaw. The mud is back, and it has brought friends.',
+    'The cherry trees are out. We have all agreed to be sentimental.',
+    'Everything is being born. The mornings are very loud.',
+    "I found last year's mitten under the thaw. It has been through much.",
+    'Spring cleaning. We found a war hammer behind the butter.',
+  ],
+  [
+    'The sun has sat down upon us like an aunt.',
+    'I nap beside the pond on hot days. The ducks have made room.',
+    'It is too hot for armour. It is too hot for the word armour.',
+    'The wheat stands to attention. I salute it when nobody is looking.',
+    'Long days. There is time to do a thing, and then to regret it.',
+  ],
+  [
+    'The leaves fall in good order. We shall rake them with honours.',
+    'The harvest is close. Nobody has told the pumpkins.',
+    'The mornings smell of smoke and apples, and a little of dread.',
+    'Stack the wood high. Higher. Winter has long arms.',
+    'The squirrels have begun to look at us as rivals.',
+  ],
+  [
+    'The pond is shut. The ducks are beside themselves.',
+    'Two pairs of stockings, and I bend like a plank.',
+    'We tell the long stories now. We have run out of the short ones.',
+    'Winter is at the door. We have put a rolled blanket against it.',
+    'My breath goes before me like a small, loyal ghost.',
+  ],
+];
+
+export const ROLES = {
+  builder: [
+    'The beam is straight. It is the rest of the world that leans.',
+    'A house is a promise you can knock on.',
+    'I drove that nail in one blow. The nail and I were both surprised.',
+    'They will say giants raised this town. It was us, with a stool.',
+    'I hit my thumb at dawn. The thumb is bearing it with dignity.',
+  ],
+  woodcutter: [
+    'I apologise to each tree. Some take it better than others.',
+    'My axe has a name. It is Axe. It was a quiet naming.',
+    'The forest and I are at war. We stop for lunch.',
+    "I tell a tree's age by the rings, and its mood by the lean.",
+    'I smell of pine. It is the only perfume I was issued.',
+  ],
+  miner: [
+    'The stone was here before the realm broke. It never mentions it.',
+    'At the quarry it is dusty, and nobody asks me things.',
+    'I struck a vein of something blue. It was humming. I put it back.',
+    'A pickaxe is only a firm way of asking.',
+    'Every boulder has a weak spot. Mine is boiled eggs.',
+  ],
+  farmer: [
+    'I told the cabbages about the harvest. They took it well.',
+    'I have fought crows that would shame a knight.',
+    'This is the soil of a fallen empire. It does wonders for carrots.',
+    'I know every stalk by name. It makes the harvest difficult.',
+    'They said to talk to the wheat. Now it never stops rustling.',
+  ],
+};
+
+export const DREAMS = [
+  'Dreaming of a door with a smaller door in it.',
+  'Dreaming that the whole realm is mended, and smells of toast.',
+  'Dreaming of flying. Low, and mostly over turnips.',
+  'Dreaming of a great hall where everyone has the right hat.',
+  'Dreaming that the hen can talk, and is disappointed.',
+  'Dreaming of the old country, before it broke. It had stairs.',
+  'Dreaming of gravy as wide as the sea, and one small brave boat.',
+  'Dreaming of being late for a battle with only one boot.',
+  'Dreaming of a sword in a stone. It is holding up a shelf.',
+  'Dreaming of a cloud that knows the way home.',
+];

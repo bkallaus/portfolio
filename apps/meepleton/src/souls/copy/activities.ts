@@ -1,0 +1,268 @@
+export const ACTIVITIES = {
+  fell: [
+    'The axe asks, and the tree considers. We may be here a while.',
+    'I told the squirrel in advance. One has manners, even in war.',
+    'There is a heart carved on this one. I shall do the next one along.',
+    'When it falls, shout. When it falls on the cart, shout louder.',
+    'Stand back. It falls where it pleases, and it pleases near me.',
+    'This tree saw the old kings. Now it will see a cupboard.',
+    'One more swing. I have said that eleven times.',
+  ],
+  quarry: [
+    'There is a face in this boulder. I am working around him.',
+    'I found a very old helmet, and something living in it.',
+    'Under the stone, more stone. The ancients were thorough.',
+    'I struck it, and it rang, and somewhere a door opened.',
+    'This rock has sat here for an age. I know the feeling.',
+    'Strike, rest, strike. The rock has not once taken its turn.',
+    'I make big stones into small ones. It is a calling.',
+  ],
+  haul: [
+    'Long is the road, and somebody has put a hill in it.',
+    'I would put it down, but then I should have to pick it up.',
+    'My arms have gone to join my ancestors.',
+    'Nobody sings of the one who fetched the planks. I have asked.',
+    'It was lighter when I said I would carry it.',
+    'Make way. This is going to be a wall, if I live.',
+    'I carry this as my forebears carried banners, but lower.',
+  ],
+  build: [
+    'It stands. I have not told it that the ground is floating.',
+    'One nail left over. I shall lie awake.',
+    'We build it stout, so that the next dragon has to think.',
+    'I put a coin under the doorstep for luck, and then I took it back.',
+    'This wall will hold back an army, or at least the draught.',
+    'The plan says left. The plan has never held a hammer.',
+    'Somebody may be born in here one day. I have sanded the doorframe.',
+  ],
+  pave: [
+    'They will march to glory on this road, or at least to the stall.',
+    'I lay them so close together that they have begun to talk.',
+    'It leads to the edge of the world, and then home again for lunch.',
+    'A crooked stone. It can stay. Somebody should be crooked.',
+    'One stone, then the next. That is how empires get to the well.',
+    'Let no cart wobble here. Not in my lifetime.',
+    'I laid one stone upside down. Only I know. Only I shall ever know.',
+  ],
+  harvest: [
+    'One for us, one for the crows. The crows dispute the count.',
+    'This one is too handsome to eat. I shall put it on a shelf.',
+    'Down comes the crop, and up goes my back, eventually.',
+    'Thank you, little ones. You will be pie.',
+    'The field gave everything it had. I have told it to rest.',
+  ],
+  tend: [
+    'I sing to it a little. Do not tell the others what I sing.',
+    'We sow in the ashes of a war, and up come turnips. Good.',
+    'I have watered it and encouraged it. The rest is up to the field.',
+    'Every weed is a small invasion. I repelled nine before breakfast.',
+    'Grow, please. I have told people that you would.',
+  ],
+  plant: [
+    'Someone will sit in this shade one day and not know my name. Good.',
+    'Sleep well, small tree. Be terrible and tall.',
+    'I have planted it the right way up this time.',
+  ],
+  stroll: [
+    'I came out for something. I hope to know it when I see it.',
+    'That is a fine tree. I have told it so before. It bears repeating.',
+    'I am walking nowhere, with great conviction.',
+    'I know every stone of this road. That one is new. I do not trust it.',
+    'A turn about the town. One must keep an eye on the ducks.',
+    'I walk with my hands behind me, so it looks like an inspection.',
+  ],
+  chat: [
+    'I have told this one before. They are being very good about it.',
+    'We have settled the old war, the new war, and the price of eggs.',
+    "I came for one word. We are now on the subject of their mother's knees.",
+    'We are agreeing about the weather. It is going very well.',
+    'I have nodded for some time now. I lost the thread at the goat.',
+    'Go on. And what did the hen say?',
+  ],
+  fish: [
+    'Somewhere below there is a fish with a name and a grudge.',
+    'The line is still. The pond is thinking. We are in no hurry.',
+    'I told the worm it was an honour. One says these things.',
+    'If it is a dragon, I shall simply put it back.',
+  ],
+  well: [
+    'I said hello to the well. It said hello back, but deeper.',
+    'Down goes the bucket into the ancient dark, and up comes tea.',
+    'A sorceress once drew water here. She left the rope in a knot.',
+  ],
+  stall: [
+    'Two turnips for an egg. It is robbery. I shall take four.',
+    'That helmet is priced as a bucket. I shall buy it and say nothing.',
+    'I came for onions. I am leaving with a small brass goat.',
+  ],
+  garden: [
+    'The crystals are in flower. I do not know what one feeds them.',
+    'I sat by the crystals and forgot my sorrows. Also my hat.',
+    'It hums if you sit still. So do I, I am told.',
+  ],
+  hearth: [
+    'There is a seat by the fire for every one of us. Mine wobbles.',
+    'One brought a log and one brought a cheese. We call it a feast.',
+    'I came to warm my hands. That was yesterday.',
+    'This was the first fire. There were four of us and one good log.',
+    'Half of me is roasting and half of me is not. I shall turn.',
+    'The fire knows all our names. It says them in crackles.',
+  ],
+  dance: [
+    'I dance as my ancestors fled, with the elbows out.',
+    'Left, left, turn, apologise, left.',
+    'My feet have heard the music. My knees are still discussing it.',
+  ],
+  story: [
+    'This is where the hero dies. I have brought a biscuit for it.',
+    'I know how it ends. I gasp anyway, to be polite.',
+    'That is not how it went, but I like the goat.',
+  ],
+  perform: [
+    'I begin softly, so that they lean in. Then the ogre.',
+    'Hush, please. I have been clearing my throat for this all day.',
+    'If I forget the words I shall look at the fire, as if moved.',
+  ],
+  stars: [
+    'Those seven are the Great Ladle. It pours out the dark.',
+    'The rest of the broken realm is out there somewhere. I waved.',
+    'I made a wish. It was a practical one. It concerned hinges.',
+  ],
+  bed: [
+    'To bed, with all the dignity of a retreating army.',
+    'I shall lie down and go through my mistakes in order.',
+    'My blanket awaits. It is the only throne I ever wanted.',
+  ],
+  lamps: [
+    'I bring the light. I also bring the stepladder.',
+    'Each lamp flickers in its own way. I have favourites.',
+    'Light on this side, dark on that one. It is honest work.',
+  ],
+  watch: [
+    'Who goes there? A hedgehog. Pass, friend.',
+    'I guard the town while it dreams. It snores, you know.',
+    'All is well. I said it aloud, which was perhaps a mistake.',
+  ],
+  arrive: [
+    'So this is the place. It is smaller than the prophecy, and warmer.',
+    'I walked through a hole in the world, and I wore clean socks for it.',
+    'Everyone has said hello. I have used up all my hellos.',
+  ],
+  picnic: [
+    'We have conquered this patch of grass. The ants dispute it.',
+    'Sit and eat. For one hour no prophecy concerns us.',
+    'I made the small pies. They are small on purpose.',
+  ],
+  swim: [
+    'I have entered the pond. The pond has entered my ears.',
+    'Something brushed my foot. It was respectful. I am leaving.',
+    'I swim as the heroes swam, near the edge.',
+  ],
+  skate: [
+    'I glide like a swan that has had some news.',
+    'I have told the ice how much faith I have in it. It creaked.',
+    'Stopping is for those who planned ahead.',
+  ],
+  snowman: [
+    'He has my old scarf, and wears it better.',
+    'I have built a guardian of the pass. He has a carrot.',
+    'Every snowman knows how it ends, and look at him smile.',
+  ],
+  snowball: [
+    'I strike for honour, and for what you did last winter.',
+    'War has come again, but this one melts.',
+    'I have made nine. One of them has your name on it.',
+  ],
+  leaves: [
+    'The pile is perfect. Nobody breathe.',
+    'I raked them into a barrow fit for a king. Now I shall jump in it.',
+    'I am not playing. I am testing the leaves.',
+  ],
+  forage: [
+    'This one is safe to eat. Or it is the other one that is safe.',
+    'The berries leave a mark. Everyone will know where I have been.',
+    'The woods provide. They also rustle. I am being quick.',
+  ],
+  hens: [
+    'The hens have let me go with some eggs and a warning.',
+    'I have been outwitted by a hen. It was close. It was not close.',
+    'I take the eggs and I bow. It is best to bow.',
+  ],
+  ducks: [
+    'The ducks have accepted my tribute.',
+    'That one is the captain. He takes his crust first.',
+    'I bring them bread, and they bring me judgement.',
+  ],
+  fetch: [
+    'I throw it, {dog} returns it. We have defeated loss itself.',
+    '{dog} has brought back a different stick. I say nothing.',
+    'One more throw, {dog}. The realm can wait.',
+  ],
+  kite: [
+    'I have the sky on a string. For once, I am in charge.',
+    'It tugs as though it remembers being a dragon.',
+    'The wind wants my kite. The wind may join the line.',
+  ],
+  knuckle: [
+    "Eleven kicks. Some old king's knuckle never had such a day.",
+    'The bone must not touch the earth. I forget who said so.',
+  ],
+  puddles: [
+    'I am assessing the puddle. That is what this is.',
+    'It looked shallow. My sock has further information.',
+  ],
+  cat: [
+    'The cat has granted me an audience.',
+    'It purrs like a very small siege engine.',
+    'I was late already, and then there was a cat.',
+  ],
+  stew: [
+    'This stew has been going since the founding. We do not ask.',
+    'It wants salt, and courage, and somebody to stir.',
+    'If it moves, stir it. If it speaks, add leeks.',
+  ],
+  ring: [
+    'We walk the ring as the ancients did. They had better knees.',
+    'Nine times around, and not a word of thanks from the moon.',
+  ],
+  wedding: [
+    'I wept through the vows. It was the smoke. There was no smoke.',
+    'Two shelves of bowls become one shelf of bowls. I am so happy.',
+    'I threw the petals. I also dropped the basket. Both were festive.',
+  ],
+  vows: [
+    'I have faced wolves. I never had to remember words at them.',
+    'I do. I did. I should like to do it again, but slower.',
+  ],
+  trial: [
+    'I shall throw them gently, and with tremendous respect.',
+    'Glory awaits in the ring. So does some gravel.',
+  ],
+  bench: [
+    'A good bench. It asks nothing, and creaks in sympathy.',
+    'I am resting before the next rest.',
+    'From here one can see everything, and help with none of it.',
+  ],
+  cheer: [
+    'Higher. No. Lower. There. I have been a great help.',
+    'They lift, and I shout. A town is made by both.',
+  ],
+  flowers: [
+    'I picked the ones that looked surprised to see me.',
+    'Flowers, for no reason. I have prepared a reason.',
+  ],
+  ride: [
+    'I am a horse now. It was decided without me.',
+    'I was a warrior once. Left, says the small general. I go left.',
+  ],
+  rest: [
+    'I came home for a moment. The chair had other plans.',
+    'I am only shutting my eyes to see how the inside is.',
+  ],
+  tavern: [
+    'The ninth verse is about an axe. So were the other eight.',
+    'We sing so that the dark knows we are in.',
+  ],
+};
+
+export type Activity = keyof typeof ACTIVITIES | 'game' | 'learn' | 'oath';

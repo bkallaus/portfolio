@@ -1,8 +1,8 @@
 import type { Emblem } from './livery.ts';
 
 export type Vec = readonly [number, number, number];
-export type Form = 'slab' | 'ball' | 'bead' | 'drum' | 'dome' | 'ring' | 'gem';
-export type Piece = { form: Form; color: string; at: Vec; size: Vec; turn?: Vec; taper?: number };
+export type Form = 'slab' | 'ball' | 'bead' | 'drum' | 'dome' | 'ring' | 'gem' | 'blade' | 'drape' | 'turned' | 'plate' | 'quill';
+export type Piece = { form: Form; color: string; at: Vec; size: Vec; turn?: Vec; taper?: number; sway?: number; metal?: boolean; glow?: boolean; shape?: readonly (readonly [number, number])[] };
 
 export const HIP = { x: 0.066, y: 0.26 };
 export const SHOULDER = { x: 0.142, y: 0.44 };

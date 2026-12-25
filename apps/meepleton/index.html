@@ -1989,7 +1989,7 @@ function animMeeple(m, dt) {
     if (worn !== treadQ[bk]) { treadQ[bk] = worn; drawTile(bk % N, Math.floor(bk / N)); gtex.needsUpdate = true; }
   }
   if (realm.avatars) realm.avatars.pose(m, dt); else m.b.scale.setScalar(grown);
-  for (let k = m.emotes.length - 1; k >= 0; k--) { const e = m.emotes[k]; e.s.position.y = 0.98 * grown + 0.12; if (!updEmoteSprite(e, dt)) { dropSprite(e.s); m.emotes.splice(k, 1); } }
+  for (let k = m.emotes.length - 1; k >= 0; k--) { const e = m.emotes[k]; e.s.position.y = 1.06 * grown + 0.16; if (!updEmoteSprite(e, dt)) { dropSprite(e.s); m.emotes.splice(k, 1); } }
 }
 
 const DAY = 160, SEASON_DAYS = 3; let clock = DAY * 0.3, dayN = 1;

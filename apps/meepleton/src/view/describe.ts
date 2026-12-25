@@ -9,7 +9,7 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const listed = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 const counted = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-export function describeMeeple(m: Meeple, about: { epithet: string; nature: string; day: number; children: number }): Look {
+export function describeMeeple(m: Meeple, about: { epithet: string; nature: string; figure?: string; day: number; children: number }): Look {
   const child = m.age < 1;
   const family: string[] = [];
   if (m.partner) family.push(`Married to ${m.partner.name}`);
@@ -19,7 +19,7 @@ export function describeMeeple(m: Meeple, about: { epithet: string; nature: stri
   return {
     title: about.epithet ? `${m.name} ${about.epithet}` : m.name,
     note: `${child ? 'Child' : m.elder ? `Elder ${TRADES[m.role].toLowerCase()}` : TRADES[m.role]} of ${m.clan.name}`,
-    lines: [m.doing, ...(family.length ? [family.join('. ')] : []), `${about.nature}. Here for ${counted(Math.max(1, about.day - m.since + 1), 'day')}`, ...(m.home ? [] : ['Has no home'])],
+    lines: [...(about.figure ? [about.figure] : []), m.doing, ...(family.length ? [family.join('. ')] : []), `${about.nature}. Here for ${counted(Math.max(1, about.day - m.since + 1), 'day')}`, ...(m.home ? [] : ['Has no home'])],
     color: m.clan.livery.primary,
   };
 }

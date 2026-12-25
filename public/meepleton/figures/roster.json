@@ -1,0 +1,182 @@
+{
+  "Aurelin": {
+    "captain": [
+      "Winged marshal"
+    ],
+    "shield": [
+      "Dawnwall sentinel",
+      "Lionheart warden"
+    ],
+    "axe": [
+      "Chained penitent",
+      "Bellmaul sister"
+    ],
+    "spear": [
+      "Pennant lancer",
+      "Vigil halberdier"
+    ],
+    "bow": [
+      "Sunburst archer",
+      "Kneeling starshot"
+    ],
+    "builder": [
+      "Temple mason",
+      "Chapel raiser"
+    ],
+    "woodcutter": [
+      "Grove pilgrim",
+      "Cedar feller"
+    ],
+    "miner": [
+      "Reliquary miner",
+      "Lantern delver"
+    ],
+    "farmer": [
+      "Harvest pilgrim",
+      "Chapel gooseherd"
+    ],
+    "elder": [
+      "Scripture reader",
+      "Candle matriarch"
+    ],
+    "child": [
+      "Starkite runner",
+      "Saucepan knight"
+    ]
+  },
+  "Drakmar": {
+    "captain": [
+      "Drake-winged warlord"
+    ],
+    "shield": [
+      "Dragonscale warden",
+      "Skull-boss breaker"
+    ],
+    "axe": [
+      "Twin-axe reaver",
+      "Furnace-maul bearer"
+    ],
+    "spear": [
+      "Drake-tail bannerman",
+      "Ember-glaive lancer"
+    ],
+    "bow": [
+      "Bone-bow hunter",
+      "Horn-arbalest deadeye"
+    ],
+    "builder": [
+      "Dragonfire smith",
+      "Gargoyle mason"
+    ],
+    "woodcutter": [
+      "Charwood feller",
+      "Timber hauler"
+    ],
+    "miner": [
+      "Ember-vein breaker",
+      "Glowing-ore bearer"
+    ],
+    "farmer": [
+      "Drake herder",
+      "Drake-nest keeper"
+    ],
+    "elder": [
+      "Scarred saga teller",
+      "Ember matriarch"
+    ],
+    "child": [
+      "Wooden-winged dreamer",
+      "Hobby-drake rider"
+    ]
+  },
+  "Hollowmere": {
+    "captain": [
+      "Warden of stillwater"
+    ],
+    "shield": [
+      "Portcullis bearer",
+      "Lily ward sister"
+    ],
+    "axe": [
+      "Menhir maul bearer",
+      "Bog oak cleaver"
+    ],
+    "spear": [
+      "Lantern halberdier",
+      "Eel trident guard"
+    ],
+    "bow": [
+      "Reed cloak archer",
+      "Marsh watcher"
+    ],
+    "builder": [
+      "Menhir mason",
+      "Ferry wright"
+    ],
+    "woodcutter": [
+      "Sapling forester",
+      "Bog oak feller"
+    ],
+    "miner": [
+      "Slate quarryman",
+      "Deep vein digger"
+    ],
+    "farmer": [
+      "Eel trapper",
+      "Lily gatherer"
+    ],
+    "elder": [
+      "Pipe smoke elder",
+      "Heron grandmother"
+    ],
+    "child": [
+      "Frog catcher",
+      "Toy boat captain"
+    ]
+  },
+  "Skarn": {
+    "captain": [
+      "The borrowed king"
+    ],
+    "shield": [
+      "Door thief",
+      "Gravestone sentry"
+    ],
+    "axe": [
+      "Anchor heaver",
+      "Bell breaker"
+    ],
+    "spear": [
+      "Pitchfork lurker",
+      "Lamp-post lookout"
+    ],
+    "bow": [
+      "Bottlefire slinger",
+      "Harp archer"
+    ],
+    "builder": [
+      "Scrap tinkerer",
+      "Crooked carpenter"
+    ],
+    "woodcutter": [
+      "Bog-oak hewer",
+      "Root gatherer"
+    ],
+    "miner": [
+      "Grave-lantern digger",
+      "Barrow picker"
+    ],
+    "farmer": [
+      "Mushroom keeper",
+      "Snail herder"
+    ],
+    "elder": [
+      "Hoarding grandmother",
+      "Miserly coin counter"
+    ],
+    "child": [
+      "Helmet runaway",
+      "Goose thief"
+    ]
+  }
+}

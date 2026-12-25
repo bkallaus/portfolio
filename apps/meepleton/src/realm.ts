@@ -1,5 +1,5 @@
 import type * as Three from 'three';
-import type { Avatars } from './avatars/index.ts';
+import type { Miniatures } from './figures/index.ts';
 
 export type Phase = 'night' | 'dawn' | 'work' | 'evening';
 export type Paint = string | Three.Material;
@@ -143,7 +143,7 @@ export type Realm = {
   meepleGeo: Three.BufferGeometry;
   eyeGeo: Three.BufferGeometry;
   beats: Record<string, number>;
-  avatars: Avatars | null;
+  avatars: Miniatures | null;
 
   within<T>(clan: Clan, fn: (clan: Clan) => T): T;
   each(fn: (clan: Clan) => void): void;

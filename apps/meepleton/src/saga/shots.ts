@@ -14,30 +14,31 @@ export type Subject = {
   where(): Point | null;
 };
 
-export type Manner = { least: number; most: number; rest: number; drift: number; linger: number };
+export type Manner = { least: number; most: number; rest: number; linger: number };
 
 export const MANNERS: Record<Kind, Manner> = {
-  island: { least: 8, most: 13, rest: 100, drift: 0.94, linger: 0 },
-  town: { least: 10, most: 17, rest: 70, drift: 0.9, linger: 0 },
-  hearth: { least: 10, most: 18, rest: 90, drift: 0.88, linger: 0 },
-  person: { least: 10, most: 21, rest: 150, drift: 0.88, linger: 2.4 },
-  work: { least: 8, most: 14, rest: 90, drift: 0.92, linger: 1.5 },
-  muster: { least: 6, most: 13, rest: 60, drift: 1.12, linger: 1 },
-  march: { least: 9, most: 24, rest: 22, drift: 1.1, linger: 2 },
-  siege: { least: 11, most: 40, rest: 14, drift: 0.86, linger: 3.5 },
-  duel: { least: 4, most: 11, rest: 40, drift: 0.88, linger: 3.2 },
-  collapse: { least: 7, most: 12, rest: 60, drift: 1.45, linger: 2 },
-  grave: { least: 8, most: 12, rest: 400, drift: 0.86, linger: 0 },
-  wonder: { least: 8, most: 16, rest: 60, drift: 1.15, linger: 2 },
-  fall: { least: 10, most: 15, rest: 400, drift: 1.4, linger: 2 },
-  peace: { least: 8, most: 14, rest: 120, drift: 0.9, linger: 1 },
-  guest: { least: 5, most: 60, rest: 5, drift: 1, linger: 1.5 },
-  feast: { least: 20, most: 9999, rest: 0, drift: 1, linger: 0 },
+  island: { least: 14, most: 22, rest: 100, linger: 0 },
+  town: { least: 20, most: 32, rest: 70, linger: 0 },
+  hearth: { least: 20, most: 32, rest: 90, linger: 0 },
+  person: { least: 20, most: 36, rest: 150, linger: 2.4 },
+  work: { least: 16, most: 26, rest: 90, linger: 1.5 },
+  muster: { least: 14, most: 24, rest: 60, linger: 1 },
+  march: { least: 16, most: 34, rest: 22, linger: 2 },
+  siege: { least: 20, most: 60, rest: 14, linger: 3.5 },
+  duel: { least: 12, most: 20, rest: 40, linger: 3.2 },
+  collapse: { least: 12, most: 18, rest: 60, linger: 2 },
+  grave: { least: 12, most: 18, rest: 400, linger: 0 },
+  wonder: { least: 16, most: 28, rest: 60, linger: 2 },
+  fall: { least: 16, most: 24, rest: 400, linger: 2 },
+  peace: { least: 14, most: 24, rest: 120, linger: 1 },
+  guest: { least: 9, most: 60, rest: 5, linger: 1.5 },
+  feast: { least: 20, most: 9999, rest: 0, linger: 0 },
 };
 
 export const NEWS = 58;
 const THEME_REST = 60;
 const STILL_NEWS = 0.6;
+const SETTLED = 9;
 const WIDE_KINDS = new Set<Kind>(['island', 'town']);
 const REPEATABLE = new Set<Kind>(['siege', 'guest']);
 
@@ -115,7 +116,7 @@ export function nextSubject(holding: Holding | null, subjects: readonly Subject[
     if (held < least) return null;
     return choose(others.filter((subject) => subject.climax && (held >= most || subject.importance > current.importance)));
   }
-  if (held >= Math.min(least, 4)) {
+  if (held >= Math.min(least, SETTLED)) {
     const news = choose(others.filter((subject) => subject.importance >= NEWS && subject.importance > current.importance * 1.3));
     if (news && appeal(news, memory, eye, across) >= NEWS * STILL_NEWS) return news;
   }

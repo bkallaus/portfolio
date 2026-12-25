@@ -44,7 +44,7 @@ export class Fighter implements Combatant {
   readonly stride: number;
 
   constructor(readonly m: Meeple) {
-    this.stride = m.speed;
+    this.stride = m.stride;
   }
 
   get clan(): Clan {

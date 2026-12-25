@@ -48,6 +48,9 @@ function island() {
     },
     goOut: moment, moveTo: moment, doAct: moment, wait: moment, setCarry: vi.fn(), setTool: vi.fn(), faceTo: vi.fn(), walkTo: walk, walkNear: walk,
     logEvent: vi.fn(), toast: vi.fn(), announce: vi.fn(), savePref: vi.fn(), endCine: vi.fn(),
+    cut: vi.fn((x: number, z: number, half: number) => {
+      Object.assign(eye, { x, z, half });
+    }),
     cine: vi.fn((_seconds: number, half: number, x: number, z: number) => {
       eye.x += (x - eye.x) * (1 - Math.exp(-FRAME * 1.2));
       eye.z += (z - eye.z) * (1 - Math.exp(-FRAME * 1.2));
@@ -143,13 +146,14 @@ describe('a whole match', () => {
   const conflict = { fighting: false, front: null as (Point & { heat: number }) | null };
   const war = { stance: () => 'war', foesNear: () => [], get fighting() { return conflict.fighting; }, get front() { return conflict.front; } } as unknown as War;
 
-  it('never whips, stays with the battle and spends the peace among people', () => {
-    const { run, saga, clans, meeples, eye, hearth, fell } = premiere(war);
+  it('stands still most of the time, stays with the battle and spends the peace among people', () => {
+    const { run, saga, state, clans, meeples, eye, hearth, fell } = premiere(war);
     const [by, on] = clans;
     const band = meeples.filter((m) => m.clan === by).slice(0, 4);
     const shots: string[] = [];
     let marching = false;
     let fastest = 0;
+    let still = 0;
     let steps = 0;
     const play = (seconds: number) => {
       for (let t = 0; t < seconds; t += FRAME) {
@@ -161,14 +165,18 @@ describe('a whole match', () => {
           m.z += (target.z - m.z) * stride;
         }
         const { x, z } = eye;
+        const cuts = state.cut.mock.calls.length;
         run(FRAME / 2);
-        if (++steps > 100) fastest = Math.max(fastest, Math.hypot(eye.x - x, eye.z - z) / eye.half / FRAME);
+        steps++;
+        const pace = state.cut.mock.calls.length > cuts ? 0 : Math.hypot(eye.x - x, eye.z - z) / eye.half / FRAME;
+        fastest = Math.max(fastest, pace);
+        if (pace < 0.005) still++;
         if (saga.watching && shots[shots.length - 1] !== saga.watching) shots.push(saga.watching);
       }
     };
 
     play(150);
-    expect(shots.filter((shot) => shot.startsWith('person')).length).toBeGreaterThanOrEqual(3);
+    expect(shots.filter((shot) => shot.startsWith('person')).length).toBeGreaterThanOrEqual(2);
     expect(new Set(shots).size).toBeGreaterThanOrEqual(5);
 
     saga.herald({ kind: 'war', by, on }, hearth(by));
@@ -189,7 +197,8 @@ describe('a whole match', () => {
     play(10);
     expect(shots.slice(-1)).toEqual(['fall:1']);
     expect(shots).toEqual(expect.arrayContaining(['war:0', 'march:0', 'fight']));
-    expect(fastest).toBeLessThan(1.2);
+    expect(fastest).toBeLessThan(0.5);
+    expect(still / steps).toBeGreaterThan(0.7);
   });
 });
 

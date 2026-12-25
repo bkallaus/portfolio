@@ -67,11 +67,15 @@ export type Undertaking = {
 };
 
 const PARTS = ['stone', 'crystal', 'labour'] as const;
+const BARE = 0.03;
+const TOPPLES = 0.3;
+const LEFT = 0.4;
 
 export function undertake(creation: Creation): Undertaking {
   const { stages } = creation;
   let stage = 0;
   let given = toll(0, 0, 0);
+  let wear = 0;
   const wanted = () => stages[stage]?.toll ?? toll(0, 0, 0);
   const share = () => {
     const need = wanted();
@@ -103,6 +107,7 @@ export function undertake(creation: Creation): Undertaking {
       const raised = stage < stages.length && PARTS.every((part) => given[part] >= wanted()[part] - 1e-6);
       if (raised) {
         stage++;
+        wear = 0;
         given = toll(0, 0, 0);
       }
       return { used, raised };
@@ -110,6 +115,13 @@ export function undertake(creation: Creation): Undertaking {
     damage(portion) {
       if (stage >= stages.length) return;
       for (const part of PARTS) given[part] = Math.max(0, given[part] * (1 - portion));
+      if (stage === 0 || share() > BARE) return;
+      wear += portion;
+      if (wear < TOPPLES) return;
+      stage--;
+      wear = 0;
+      const need = wanted();
+      given = toll(need.stone * LEFT, need.crystal * LEFT, need.labour * LEFT);
     },
     spendInWar() {
       if (stage < stages.length) return false;

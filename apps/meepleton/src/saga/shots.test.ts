@@ -81,12 +81,12 @@ describe('knowing when to cut', () => {
   it('leaves a calm shot alone until it has had its time', () => {
     expect(next(holding(fisher, 6), [fisher, other])).toBeNull();
     expect(next(holding(fisher, 12), [fisher, other])).toBeNull();
-    expect(next(holding(fisher, 22), [fisher, other])).toBe('other');
+    expect(next(holding(fisher, 37), [fisher, other])).toBe('other');
   });
 
   it('goes to real news, but not the moment it arrives', () => {
     expect(next(holding(fisher, 1), [fisher, siege])).toBeNull();
-    expect(next(holding(fisher, 5), [fisher, siege])).toBe('siege');
+    expect(next(holding(fisher, 10), [fisher, siege])).toBe('siege');
   });
 
   it('never leaves a climax for anything calm', () => {
@@ -96,12 +96,12 @@ describe('knowing when to cut', () => {
 
   it('leaves a climax only for a greater one, and only once it has been seen', () => {
     expect(next(holding(siege, 5), [siege, duel])).toBeNull();
-    expect(next(holding(siege, 14), [siege, duel])).toBe('duel');
+    expect(next(holding(siege, 21), [siege, duel])).toBe('duel');
   });
 
   it('comes back from the duel to the battle around it', () => {
     expect(next(holding(duel, 8), [siege, duel])).toBeNull();
-    expect(next(holding(duel, 14), [siege, duel])).toBe('siege');
+    expect(next(holding(duel, 21), [siege, duel])).toBe('siege');
   });
 
   it('returns to a battle still burning, however long everybody else has been neglected', () => {
@@ -113,7 +113,7 @@ describe('knowing when to cut', () => {
 
   it('leaves a long march for somebody at home, then goes back to it', () => {
     const march = subject('march', 'march', 68);
-    expect(next(holding(march, 25), [march, fisher], memory({ seen: { march: 300 } }))).toBe('fisher');
+    expect(next(holding(march, 35), [march, fisher], memory({ seen: { march: 300 } }))).toBe('fisher');
     expect(next(holding(fisher, 11), [march, fisher], memory({ seen: { march: 270 } }))).toBe('march');
   });
 

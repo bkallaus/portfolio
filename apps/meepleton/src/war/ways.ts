@@ -25,6 +25,7 @@ const MEADOW = 1;
 const ROAD = 0.72;
 const PLOTS_PER_STEP = 2;
 const ARRIVED = 0.12;
+const HEADWAY = 0.3;
 
 export function createWays(realm: Realm, barrier: Barrier): Ways {
   const find = createWayfinder(realm.N);
@@ -91,17 +92,15 @@ export function createWays(realm: Realm, barrier: Barrier): Ways {
     const nx = f.x + dx * share;
     const nz = f.z + dz * share;
     const lost = !wade(f.x, f.z, f.clan);
-    f.m.moving = true;
+    const { x: wasX, z: wasZ } = f;
     f.face = Math.atan2(dx, dz);
     if (lost || wade(nx, nz, f.clan)) {
       f.x = nx;
       f.z = nz;
     } else if (Math.abs(dx) > 0.02 && wade(nx, f.z, f.clan)) f.x = nx;
     else if (Math.abs(dz) > 0.02 && wade(f.x, nz, f.clan)) f.z = nz;
-    else {
-      f.m.moving = false;
-      f.stuck += step;
-    }
+    f.m.moving = Math.hypot(f.x - wasX, f.z - wasZ) > Math.min(step, gap) * HEADWAY;
+    if (!f.m.moving) f.stuck += step;
     return share >= 1;
   }
 

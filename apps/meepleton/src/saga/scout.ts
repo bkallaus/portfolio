@@ -83,7 +83,7 @@ export function createScout(realm: Realm, { war, works }: Hooks) {
       case 'march': {
         const start = at ?? hearthOf(headline.by);
         const where = () => bandOf(headline.by) ?? start;
-        return breakNews({ key: `march:${headline.by.id}`, kind: 'march', clan: headline.by, weight: 68, half: half(4.6 + Math.min(12, headline.size) * 0.16), life: 75, where });
+        return breakNews({ key: `march:${headline.by.id}`, kind: 'march', clan: headline.by, weight: 68, half: half(7.5 + Math.min(12, headline.size) * 0.2), life: 75, where });
       }
       case 'siege':
         news.delete(`march:${headline.by.id}`);
@@ -99,7 +99,7 @@ export function createScout(realm: Realm, { war, works }: Hooks) {
         return breakNews({ key: `peace:${headline.by.id}:${headline.on.id}`, kind: 'peace', clan: headline.on, weight: 64, half: half(5.5), life: 18, where: fixed(at ?? hearthOf(headline.on)) });
       case 'broke': {
         const { clan, on } = headline;
-        return breakNews({ key: `march:${clan.id}`, kind: 'march', clan, weight: 60, half: half(5), life: 22, where: () => bandOf(clan) ?? at ?? hearthOf(on) });
+        return breakNews({ key: `march:${clan.id}`, kind: 'march', clan, weight: 60, half: half(7.5), life: 22, where: () => bandOf(clan) ?? at ?? hearthOf(on) });
       }
       case 'rising':
       case 'finished': {
@@ -185,7 +185,7 @@ export function createScout(realm: Realm, { war, works }: Hooks) {
         const dark = realm.nightF * realm.clamp((apart(m, hearthOf(m.clan)) - 3) / 3, 0, 1);
         const charm = charmOf({ doing: m.doing, acting: m.act !== null && !m.moving, child: m.age < 1, neighbours, story: storyOf(m), shade: Math.max(dark, hidden(m) ? 1 : 0) });
         const importance = racing && m.moving ? charm / 2 : charm;
-        return { key: `person:${m.id}`, kind: 'person', clan: m.clan.id, importance, half: 3, theme: activityOf(m.doing) ?? undefined, where: () => (inView(m) && !hidden(m) ? m : null) };
+        return { key: `person:${m.id}`, kind: 'person', clan: m.clan.id, importance, half: 4.4, theme: activityOf(m.doing) ?? undefined, where: () => (inView(m) && !hidden(m) ? m : null) };
       });
   };
 

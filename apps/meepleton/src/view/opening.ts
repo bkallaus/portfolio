@@ -24,5 +24,4 @@ export function playOpening(realm: Realm) {
 
   document.body.classList.add('intro');
   document.body.append(scene);
-  realm.swoop();
 }

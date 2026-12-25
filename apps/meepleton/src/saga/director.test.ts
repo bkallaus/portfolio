@@ -7,16 +7,19 @@ const FRAME = 1 / 30;
 
 function studio(subjects: () => Subject[]) {
   const eye: View = { x: 0, z: 0, half: 20 };
-  const state = { free: true, paused: false, films: 0 };
+  const state = { free: true, paused: false, films: 0, cuts: 0 };
   const takes: { key: string; at: number }[] = [];
   let clock = 0;
   const director = createDirector({
     across: 40,
-    widest: 22,
     eye: () => eye,
     free: () => state.free,
     running: () => !state.paused,
     pace: () => 1,
+    cut(view) {
+      state.cuts++;
+      Object.assign(eye, view);
+    },
     film(view) {
       state.films++;
       eye.x += (view.x - eye.x) * (1 - Math.exp(-FRAME * 1.2));
@@ -83,19 +86,18 @@ describe('the director', () => {
     expect(director.subject?.key).not.toBe('siege');
   });
 
-  it('lets go at once when the viewer takes the camera, and starts gently afterwards', () => {
+  it('lets go at once when the viewer takes the camera, and finds something to watch afterwards', () => {
     const { run, state, eye, director } = studio(village);
     run(30);
     state.free = false;
-    const { films } = state;
+    const { films, cuts } = state;
     run(10);
-    expect(state.films).toBe(films);
+    expect([state.films, state.cuts]).toEqual([films, cuts]);
     expect(director.subject).toBeNull();
     Object.assign(eye, { x: 10, z: 8, half: 7 });
     state.free = true;
     run(1);
-    expect(Math.hypot(eye.x - 10, eye.z - 8)).toBeLessThan(1);
-    expect(director.subject?.clan).toBe(1);
+    expect(director.subject).not.toBeNull();
   });
 
   it('holds its shot while time stands still', () => {
@@ -107,20 +109,41 @@ describe('the director', () => {
     expect(director.subject?.key).toBe(held);
   });
 
-  it('travels to a subject that turns up somewhere else instead of snapping to it', () => {
-    let at = { x: -12, z: -10 };
-    const { run, eye } = studio(() => [still('march', 'march', 70, 0, 0, { where: () => at })]);
-    run(30);
-    at = { x: 12, z: 10 };
+  it('stands still while somebody potters about in the frame', () => {
+    let clock = 0;
+    const { run, eye } = studio(() => [still('Odo', 'person', 30, 0, 0, { where: () => ({ x: Math.sin(clock) * 1.2, z: Math.cos(clock) * 1.2 }) })]);
+    run(20);
     const before = { ...eye };
-    let fastest = 0;
-    for (let k = 0; k < 600; k++) {
-      const { x, z } = eye;
-      run(FRAME / 2);
-      fastest = Math.max(fastest, Math.hypot(eye.x - x, eye.z - z) / eye.half / FRAME);
+    for (let k = 0; k < 60; k++) {
+      clock += 0.5;
+      run(0.5);
+      expect(Math.hypot(eye.x - before.x, eye.z - before.z)).toBeLessThan(0.05);
     }
-    expect(fastest).toBeLessThan(1.3);
-    expect(Math.hypot(eye.x - before.x, eye.z - before.z)).toBeGreaterThan(20);
+  });
+
+  it('glides after somebody who walks off, ahead of them, and then stands still again', () => {
+    const at = { x: 0, z: 0 };
+    const { run, eye, state } = studio(() => [still('march', 'march', 70, 0, 0, { where: () => at })]);
+    run(20);
+    const { cuts } = state;
+    at.x = 3.6;
+    run(16);
+    expect(state.cuts).toBe(cuts);
+    expect(eye.x).toBeGreaterThan(at.x);
+    const { x } = eye;
+    run(10);
+    expect(eye.x).toBeCloseTo(x, 2);
+  });
+
+  it('cuts to a subject that turns up somewhere else instead of racing after it', () => {
+    const at = { x: -12, z: -10 };
+    const { run, eye, state } = studio(() => [still('march', 'march', 70, 0, 0, { where: () => at })]);
+    run(30);
+    const { cuts } = state;
+    Object.assign(at, { x: 12, z: 10 });
+    run(FRAME * 2);
+    expect(state.cuts).toBe(cuts + 1);
+    expect(eye).toMatchObject(at);
   });
 
   it('gives a visitor the frame, and forgets it when dismissed', () => {

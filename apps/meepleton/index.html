@@ -64,6 +64,7 @@ body{margin:0;overflow:hidden;background:var(--night);color:var(--ink);font-fami
 @media (max-width:760px){#dials{gap:4px 10px}.dial button{width:44px;height:44px}.dial output{min-width:58px}#look{left:16px;right:16px;width:auto;bottom:calc(178px + env(safe-area-inset-bottom,0px))}#toast{top:calc(84px + env(safe-area-inset-top,0px))}}
 @media (prefers-reduced-motion:reduce){#toast,#toast.on{transition:none}}
 #omen{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 42%,rgba(52,70,150,.55),rgba(14,8,44,.95) 72%)}
+#dissolve{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
 </style>
 </head>
 <body>
@@ -77,6 +78,7 @@ body{margin:0;overflow:hidden;background:var(--night);color:var(--ink);font-fami
 <canvas id="skyClouds"></canvas>
 <div id="omen"></div>
 <canvas id="view" role="img" aria-label="Meepleton, a fantasy city building itself on a floating shard of a broken realm"></canvas>
+<canvas id="dissolve" aria-hidden="true"></canvas>
 <div id="rays"></div>
 <div id="grade"></div>
 <canvas id="bolt"></canvas>
@@ -1924,7 +1926,8 @@ function freshName() {
   return free.length ? pick(free) : pick(NAMES) + ' ' + pick(['the Younger', 'the Unlikely', 'of the Gate']);
 }
 function makeMeeple(opts) {
-  const m = { id: ++meepleId, name: opts.name || freshName(), role: opts.role || pick(ROLES), color: opts.color || pick(C.meeple), home: opts.home || null, x: opts.x, z: opts.z, face: rr(0, 6.28), faceV: 0, speed: rr(1.35, 1.7), phase: rr(0, 6), co: null, inside: null, moving: false, act: null, actT: 0, emotes: [], social: rr(0, 1), age: opts.baby ? 0 : 1, hop: 0, wed: false, lane: { x: rr(-0.14, 0.14), z: rr(-0.14, 0.14) }, busy: '', talkT: 0, doing: 'Looking around', since: dayN, tally: { trees: 0, stone: 0, build: 0, pave: 0, food: 0, plant: 0 }, bonds: new Map(), partner: null, dog: null, greetCD: 0, greetT: rr(0, 1), sink: 0, swim: false, glide: false, riding: null, throwT: 0 };
+  const stride = rr(1.35, 1.7);
+  const m = { id: ++meepleId, name: opts.name || freshName(), role: opts.role || pick(ROLES), color: opts.color || pick(C.meeple), home: opts.home || null, x: opts.x, z: opts.z, face: rr(0, 6.28), faceV: 0, speed: stride, stride, phase: rr(0, 6), co: null, inside: null, moving: false, act: null, actT: 0, emotes: [], social: rr(0, 1), age: opts.baby ? 0 : 1, hop: 0, wed: false, lane: { x: rr(-0.14, 0.14), z: rr(-0.14, 0.14) }, busy: '', talkT: 0, doing: 'Looking around', since: dayN, tally: { trees: 0, stone: 0, build: 0, pave: 0, food: 0, plant: 0 }, bonds: new Map(), partner: null, dog: null, greetCD: 0, greetT: rr(0, 1), sink: 0, swim: false, glide: false, riding: null, throwT: 0 };
   m.g = new THREE.Group(); m.b = new THREE.Group(); m.g.add(m.b); scene.add(m.g); m.g.userData.meeple = m;
   m.style = opts.style || (chance(0.5) ? 'gown' : 'tunic');
   if (m.style === 'tunic' && !opts.color && chance(0.55)) m.color = pick(C.tunic);
@@ -2066,6 +2069,7 @@ function* enterB(m, b) {
   if (!(yield* walkTo(m, b.entry.i, b.entry.j, true))) return false;
   faceTo(m, b.doorWorld.x, b.doorWorld.z); b.doorT = 0.8;
   yield* moveTo(m, b.doorWorld.x, b.doorWorld.z, 0.5);
+  if (b.scrapped) return false;
   m.inside = b; b.occupants++; m.g.visible = false; setCarry(m, null); setTool(m, null);
   return true;
 }
@@ -2729,8 +2733,9 @@ function* rTagPlayer(p, st) {
         let ax = p.x - st.it.x, az = p.z - st.it.z; const d = Math.hypot(ax, az) || 1; ax /= d; az /= d;
         const hx = st.cx - p.x, hz = st.cz - p.z, hd = Math.hypot(hx, hz);
         if (hd > 3.5) { ax += hx / hd * 1.2; az += hz / hd * 1.2; }
-        const base = Math.atan2(ax, az);
-        for (const off of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2]) { const a = base + off; if (stepToward(p, p.x + Math.sin(a), p.z + Math.cos(a), sp * 1.12)) break; }
+        const base = Math.atan2(ax, az), dart = a => stepToward(p, p.x + Math.sin(a), p.z + Math.cos(a), sp * 1.12);
+        if (st.dash && st.dash.p === p && st.dash.till > st.t && dart(st.dash.a)) continue;
+        for (const off of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2]) if (dart(base + off)) { st.dash = { p, a: base + off, till: st.t + 0.45 }; break; }
       }
     }
   } finally { st.done = true; p.act = null; }
@@ -3681,7 +3686,7 @@ function edgeTile() {
   return null;
 }
 function spawnArrival(home) {
-  if (meeples.length >= MAXPOP || !home.done) return;
+  if (meeples.length >= MAXPOP || !home.done || home.scrapped || home.clan.fallen) return;
   const e = edgeTile(); if (!e) return;
   const m = makeMeeple({ x: wx(e[0]), z: wz(e[1]), home });
   home.residents.push(m); m.co = rArrive(m, home);
@@ -4556,40 +4561,31 @@ function updBuildings(dt, now) {
   if (chance(dt * 1.2)) emit(FIRE.x, 0.45, FIRE.z, { n: 1, color: ['#bdb8c4', '#9a96a2'], v: 0.05, vy: [0.3, 0.45], size: 0.09, life: [1.4, 2], grav: 0, grow: 2, spread: 0.03, spin: 1.2 });
 }
 
-let W = Math.max(1, innerWidth), H = Math.max(1, innerHeight), az = Math.PI * 0.25, camHalf = 12, halfGoal = 12, camTimer = 20, camStep = 0, follow = null, extent = 8, extT = 0;
-const camFocus = new V3(0, 0, 0), focusGoal = new V3(0, 0, 0); let touring = null, autoCam = true;
-const CYCLE = ['town', 'close', 'town', 'close', 'island'];
-const NOTABLE = new Set(['kite', 'kick', 'strum', 'tell', 'hug', 'jump', 'roll', 'lie', 'fish']);
-function updCamera(dt, raw = dt) {
-  if (!REDUCED && autoCam) az += dt * 0.03;
-  extT -= dt; if (extT <= 0) { extT = 2; let e = 8; for (const b of buildings) e = Math.max(e, Math.hypot(b.cx - FIRE.x, b.cz - FIRE.z) + b.size); extent = e; }
-  const aspect = W / H, fullHalf = Math.max(22.5, 30 / aspect) * WIDE, port = Math.min(1, aspect);
-  const manual = manualT > 0 || !autoCam;
-  if (manual) { manualT = Math.max(0, manualT - dt); if (manualT <= 0) camTimer = 0; }
-  else camTimer -= dt;
-  if (REDUCED && camStep !== 0) camStep = 0;
-  if (!manual && camTimer <= 0 && !REDUCED) {
-    camStep = (camStep + 1) % CYCLE.length; const mode = CYCLE[camStep]; follow = null;
-    const alive = clans.filter(c => !c.fallen); if (mode === 'town' && alive.length) { touring = alive[(alive.indexOf(touring) + 1) % alive.length]; enter(touring); extT = 0; }
-    if (mode === 'close') {
-      const sites = buildings.filter(b => !b.done && b.prog > 0), outs = meeples.filter(m => !m.inside && m.g.visible && m.busy !== 'sleep');
-      const fun = outs.filter(m => NOTABLE.has(m.act) || m.busy === 'wed' || m.busy === 'perform' || m.riding || m.glide || m.swim || (m.dog && m.dog.fetch));
-      if (fun.length && chance(0.65)) follow = pick(fun);
-      else if (sites.length && chance(0.4)) { const s = pick(sites); focusGoal.set(s.cx, 0.3, s.cz); }
-      else if (outs.length) follow = pick(outs); else focusGoal.set(FIRE.x, 0, FIRE.z);
-      camTimer = 14;
-    } else { if (mode === 'island') focusGoal.set(0, 0, 0); else focusGoal.set(FIRE.x, 0, FIRE.z); camTimer = mode === 'island' ? 12 : 22; }
+let W = Math.max(1, innerWidth), H = Math.max(1, innerHeight), az = Math.PI * 0.25, camHalf = 12, halfGoal = 12, follow = null, cutAway = null, drawnOnce = false;
+const camFocus = new V3(0, 0, 0), focusGoal = new V3(0, 0, 0); let autoCam = true;
+const dissolveEl = document.getElementById('dissolve'), widestHalf = () => Math.max(22.5, 30 / (W / H)) * WIDE;
+function dissolveAway() {
+  if (!cutAway) return;
+  const { x, z, half } = cutAway; cutAway = null;
+  if (drawnOnce) {
+    dissolveEl.width = canvasEl.width; dissolveEl.height = canvasEl.height; dissolveEl.getContext('2d').drawImage(canvasEl, 0, 0);
+    dissolveEl.style.transition = 'none'; dissolveEl.style.opacity = 1; void dissolveEl.offsetWidth; dissolveEl.style.transition = 'opacity 1.2s ease'; dissolveEl.style.opacity = 0;
   }
-  const mode = CYCLE[camStep];
+  camFocus.set(x, 0.3, z); focusGoal.copy(camFocus); camHalf = halfGoal = Math.min(widestHalf(), half / Math.min(1, W / H));
+}
+function updCamera(dt, raw = dt) {
+  const aspect = W / H, fullHalf = widestHalf(), port = Math.min(1, aspect);
+  const manual = manualT > 0 || !autoCam;
+  if (manual) { manualT = Math.max(0, manualT - dt); }
   zoomMax = fullHalf * 1.15;
   if (manual) halfGoal = clamp(halfGoal, ZOOM_MIN, zoomMax);
-  else halfGoal = mode === 'close' ? 4.6 / port : mode === 'island' ? fullHalf : Math.min(fullHalf, (extent * 0.95 + 1.5) / port);
+  else if (REDUCED) { halfGoal = fullHalf; focusGoal.set(0, 0, 0); }
   if (selected && selFollow) {
     manualT = Math.max(manualT, 1);
     if (selected.g && selected.T) { follow = null; focusGoal.set(selected.cx, 0.3, selected.cz); } else follow = selected;
   }
   if (follow) { const f = follow.inside; focusGoal.set(f ? f.cx : follow.x, 0.3, f ? f.cz : follow.z); }
-  if (cine.t > 0) { if (manual) cine.t = 0; else { cine.t -= raw; follow = null; halfGoal = Math.min(fullHalf, cine.half / port); focusGoal.set(cine.track ? cine.track.x : cine.x, 0.3, cine.track ? cine.track.z : cine.z); if (cine.t <= 0) camTimer = 0; } }
+  if (cine.t > 0) { if (manual) cine.t = 0; else { cine.t -= raw; follow = null; halfGoal = Math.min(fullHalf, cine.half / port); focusGoal.set(cine.track ? cine.track.x : cine.x, 0.3, cine.track ? cine.track.z : cine.z); } }
   camFocus.lerp(focusGoal, 1 - Math.exp(-dt * (manual ? 10 : 1.2))); camHalf += (halfGoal - camHalf) * (1 - Math.exp(-dt * (manual ? 9 : 0.7)));
   const el = 0.6155, D = 90;
   camera.position.set(camFocus.x + Math.sin(az) * Math.cos(el) * D, camFocus.y + Math.sin(el) * D, camFocus.z + Math.cos(az) * Math.cos(el) * D);
@@ -4862,7 +4858,7 @@ function slay(m, cause, by) {
     for (const o of people) { o.bonds.delete(m); if (o.riding === m) o.riding = null; }
     for (const b of buildings) if (b.worker === m.id) b.worker = 0;
     people.splice(at, 1); meeples.splice(meeples.indexOf(m), 1); m.dead = true;
-    if (selected === m) select(null); if (follow === m) { follow = null; camTimer = 0; }
+    if (selected === m) select(null); if (follow === m) { follow = null; }
     tell('death', m, cause, by); scene.remove(m.g);
   });
   return true;
@@ -4911,7 +4907,7 @@ function setupWorld() {
   }
   const miner = clans.slice().sort((a, b) => Math.hypot(a.i - quarryC[0], a.j - quarryC[1]) - Math.hypot(b.i - quarryC[0], b.j - quarryC[1]))[0]; within(miner, planQuarryRoad);
   clans.forEach(peopleClan); enter(clans[0]);
-  redrawAll(); raiseGate(); scatterRuins(); each(() => computeReach()); spawnDucks(); plantLilies(); refreshDecor(); touring = clans[clans.length - 1]; focusGoal.set(0, 0, 0);
+  redrawAll(); raiseGate(); scatterRuins(); each(() => computeReach()); spawnDucks(); plantLilies(); refreshDecor(); focusGoal.set(0, 0, 0);
   logEvent(`${andList(clans.map(c => c.name))} have come through the gate. The island is not large.`);
 }
 
@@ -4939,7 +4935,7 @@ addEventListener('keydown', e => {
 const autoCamEl = document.getElementById('autoCamera');
 function setAutoCam(on) {
   autoCam = on; savePref('camera', on ? 1 : 0); autoCamEl.setAttribute('aria-pressed', String(on));
-  if (on) { manualT = 0; camTimer = 0; return; }
+  if (on) { manualT = 0; return; }
   cine.t = 0; follow = null; halfGoal = camHalf; focusGoal.copy(camFocus);
 }
 autoCamEl.addEventListener('click', () => setAutoCam(!autoCam));
@@ -5017,7 +5013,7 @@ function tick(now) {
   const dt = raw * SPEED * simSpeed, steps = Math.max(1, Math.ceil(dt / 0.05)), sdt = dt / steps;
   for (let s = 0; s < steps; s++) simStep(sdt, now);
   animateWorld(dt, raw, now);
-  if (!contextLost) glow.draw();
+  if (!contextLost) { glow.draw(); dissolveAway(); drawnOnce = true; }
 }
 function animateWorld(dt, raw, now) {
   each(() => { for (const m of meeples) animMeeple(m, dt); });
@@ -5106,9 +5102,9 @@ const realm = {
   phase, dayT, seasonNow, isFestival, isRaining,
   setWeather: (kind, seconds, storm) => { wx_.want = kind; wx_.t = seconds; wx_.storm = !!storm; }, rainbow: seconds => { rainbowT = seconds; }, bolt: () => { if (!REDUCED) boltT = 0.3; },
   flash: (x, y, z, color, power) => { flash.color.set(color); flash.position.set(x, y, z); flash.intensity = Math.max(flash.intensity, power); },
-  shake: power => { if (!REDUCED) shake = Math.max(shake, power); }, setPace: v => { simSpeed = v; speedEl.textContent = v ? `${v}x` : 'Paused'; slowerEl.disabled = v === 0; fasterEl.disabled = v === 8; }, setOmen: v => { omen = clamp(v, 0, 1); },
-  cine: (seconds, half, x, z, track) => { if (REDUCED || !autoCam) return; if (selected) select(null); manualT = 0; Object.assign(cine, { t: seconds, half, x: x || 0, z: z || 0, track: track || null }); }, endCine: () => { cine.t = 0; camTimer = 0; },
-  swoop: () => { if (!REDUCED && autoCam) { camHalf = 46 * WIDE; az -= 1.1; } },
+  shake: power => { if (!REDUCED && power >= 0.3) shake = Math.max(shake, power * 0.35); }, setPace: v => { simSpeed = v; speedEl.textContent = v ? `${v}x` : 'Paused'; slowerEl.disabled = v === 0; fasterEl.disabled = v === 8; }, setOmen: v => { omen = clamp(v, 0, 1); },
+  cine: (seconds, half, x, z, track) => { if (REDUCED || !autoCam) return; if (selected) select(null); manualT = 0; Object.assign(cine, { t: seconds, half, x: x || 0, z: z || 0, track: track || null }); }, endCine: () => { cine.t = 0; },
+  cut: (x, z, half) => { if (!REDUCED && autoCam) cutAway = { x, z, half }; },
   repaintField: updCrops,
   greeting: () => 'wave', greet: () => {}, describers: [],
   on: (kind, fn) => { listeners[kind].push(fn); if (kind === 'meeple') people.forEach(m => fn(m)); },

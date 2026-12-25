@@ -48,6 +48,18 @@ describe('great creations', () => {
     expect(work.stage).toBe(1);
   });
 
+  it('loses a finished stage under a long siege, but not to a single blow', () => {
+    const work = raise(undertake(creationFor('patient')), 2);
+    work.damage(0.02);
+    expect(work.stage).toBe(2);
+    for (let blow = 0; blow < 20; blow++) work.damage(0.02);
+    expect(work.stage).toBe(1);
+    expect(work.progress).toBeGreaterThan(1 / 3);
+    for (let blow = 0; blow < 2000; blow++) work.damage(0.02);
+    expect(work.stage).toBe(0);
+    expect(work.progress).toBeLessThan(0.01);
+  });
+
   it('goes to war only when complete, then needs its last stage again', () => {
     const work = undertake(creationFor('proud'));
     expect(work.spendInWar()).toBe(false);

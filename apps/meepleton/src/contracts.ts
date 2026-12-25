@@ -71,6 +71,7 @@ export type Souls = {
 export type Combatant = Point & { hp: number; alive: boolean; clan: Clan | null };
 
 export type GreatWorks = {
+  readonly abroad: readonly Combatant[];
   of(clan: Clan): Undertaking;
   site(clan: Clan): (Point & { radius: number }) | null;
   harm(clan: Clan, share: number): void;

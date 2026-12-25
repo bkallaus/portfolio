@@ -1,6 +1,6 @@
 import { decide, type Outlook, type Rival } from '../clans/doctrine.ts';
 import { createFeud, type Feud, TEMPERS } from '../clans/feud.ts';
-import type { Clan, Meeple, Point } from '../realm.ts';
+import type { Clan, Meeple } from '../realm.ts';
 import { ringAlarm } from './alarm.ts';
 import type { Companies, Company } from './company.ts';
 import { defect } from './engine.ts';
@@ -207,8 +207,7 @@ export function createCouncil(field: Field, companies: Companies): Council {
       if (company.stage === 'march' && gap(company.centre, hearth) > OUTSKIRTS) continue;
       if (!pressed || company.members.length > pressed.members.length) pressed = company;
     }
-    const giants = (field.works as { abroad?: readonly (Point & { clan: Clan | null; alive: boolean })[] }).abroad;
-    const giant = giants?.find((one) => one.alive && one.clan && one.clan !== clan && atWar(one.clan, clan) && gap(one, hearth) < OUTSKIRTS);
+    const giant = field.works.abroad.find((one) => one.alive && one.clan && one.clan !== clan && atWar(one.clan, clan) && gap(one, hearth) < OUTSKIRTS);
     if (!pressed && !giant) return false;
     ringAlarm(clan, pressed?.centre ?? giant, realm.clock);
     if (!companies.guardOf(clan)) {
@@ -349,8 +348,8 @@ export function createCouncil(field: Field, companies: Companies): Council {
       const living = alive();
       living.forEach((a, k) => {
         for (const b of living.slice(k + 1)) {
-          if (atWar(a, b)) continue;
           if (friends(a, b)) {
+            if (atWar(a, b)) feud.settle(a.id, b.id);
             feud.please(a.id, b.id, 'trade');
             feud.please(b.id, a.id, 'trade');
             if (living.some((other) => atWar(a, other) && atWar(b, other))) feud.please(a.id, b.id, 'rescue');
@@ -361,6 +360,7 @@ export function createCouncil(field: Field, companies: Companies): Council {
             }
             continue;
           }
+          if (atWar(a, b)) continue;
           let near = Infinity;
           const ours = realm.buildings.filter((one) => one.clan === a);
           const theirs = realm.buildings.filter((one) => one.clan === b);

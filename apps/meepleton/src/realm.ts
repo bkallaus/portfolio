@@ -72,6 +72,7 @@ export type Meeple = Point & {
   face: number;
   moving: boolean;
   speed: number;
+  readonly stride: number;
   inside: Building | null;
   riding: Meeple | null;
   home: Building | null;
@@ -241,7 +242,7 @@ export type Realm = {
   setPace(speed: 0 | 1 | 2 | 4 | 8): void;
   cine(seconds: number, half: number, x?: number, z?: number, track?: Point | null): void;
   endCine(): void;
-  swoop(): void;
+  cut(x: number, z: number, half: number): void;
 
   describers: ((x: number, z: number) => { title: string; note: string; lines: string[]; color: string } | null)[];
   greet: (m: Meeple) => void;

@@ -1,15 +1,15 @@
 import type { Point } from '../realm.ts';
 import { createDolly, type View } from './dolly.ts';
-import { type Holding, type Kind, MANNERS, type Memory, NEWS, nextSubject, type Subject } from './shots.ts';
+import { type Holding, type Kind, type Memory, nextSubject, type Subject } from './shots.ts';
 
 export type Rig = {
   across: number;
-  widest: number;
   eye(): View;
   free(): boolean;
   running(): boolean;
   pace(): number;
   film(view: View): void;
+  cut(view: View): void;
 };
 
 export type Guest = { half: number; seconds: number; where(): Point | null };
@@ -18,25 +18,28 @@ type Visit = { subject: Subject; until: number };
 
 const GLANCE = 0.4;
 const REMEMBERED = 8;
-const FIRST_DESCENT = 7;
-const GENTLE_RETURN = 4.5;
 const GUEST_WEIGHT = 88;
 const EN_ROUTE = 0.4;
-const LEAP = 0.4;
+const NEARBY = 0.9;
+const ZOOMED = 1.5;
+const LOOSE = 0.62;
+const GONE = 1.3;
+const LEAD = 0.5;
+const SETTLED = 10;
 
 export function createDirector(rig: Rig) {
-  const dolly = createDolly(rig.widest);
+  const dolly = createDolly();
   const seen = new Map<string, number>();
   const company = new Map<number, number>();
   const recent: Kind[] = [];
   let now = 0;
   let holding: Holding | null = null;
-  let place: Point = { x: 0, z: 0 };
+  let framed: View = { x: 0, z: 0, half: 10 };
   let glance = 0;
+  let rested = 0;
   let guest: Visit | null = null;
   let insisted: Subject | null = null;
   let guests = 0;
-  let returning = false;
   let latest: number | null = null;
 
   const memory: Memory = {
@@ -59,18 +62,44 @@ export function createDirector(rig: Rig) {
     holding = null;
   };
 
+  const within = (view: View) => {
+    const eye = rig.eye();
+    const away = Math.hypot(view.x - eye.x, view.z - eye.z) / Math.min(view.half, eye.half);
+    return away < NEARBY && Math.max(view.half / eye.half, eye.half / view.half) < ZOOMED;
+  };
+
+  const frameUp = (view: View, gliding: boolean) => {
+    framed = view;
+    rested = 0;
+    if (gliding) {
+      dolly.depart(rig.eye(), view);
+      return;
+    }
+    rig.cut(view);
+    dolly.rest(view);
+  };
+
   const cutTo = (subject: Subject) => {
     const at = subject.where();
     if (!at) return;
     leave();
-    const atLeast = !recent.length ? FIRST_DESCENT : returning ? GENTLE_RETURN : 0;
-    returning = false;
     recent.push(subject.kind);
     if (recent.length > REMEMBERED) recent.shift();
     holding = { subject, held: 0, lost: 0 };
-    place = { x: at.x, z: at.z };
     seen.set(subject.key, now);
-    dolly.depart(rig.eye(), { ...place, half: subject.half * rig.pace() }, subject.importance >= NEWS, atLeast);
+    const view = { x: at.x, z: at.z, half: subject.half * rig.pace() };
+    frameUp(view, within(view));
+  };
+
+  const keepUp = (at: Point) => {
+    if (!dolly.still) return;
+    const { half } = framed;
+    const dx = at.x - framed.x;
+    const dz = at.z - framed.z;
+    const strayed = Math.hypot(dx, dz) / half;
+    if (strayed < LOOSE) return;
+    const lead = strayed > GONE ? 0 : LEAD / strayed;
+    frameUp({ x: at.x + dx * lead, z: at.z + dz * lead, half }, strayed <= GONE && rested > SETTLED);
   };
 
   const look = (scout: () => Subject[]) => {
@@ -89,26 +118,18 @@ export function createDirector(rig: Rig) {
     if (next) cutTo(next);
   };
 
-  const frame = (raw: number): View | null => {
-    if (!holding) return null;
-    const { subject, held } = holding;
+  const attend = (raw: number) => {
+    if (!holding) return;
+    const { subject } = holding;
     const at = subject.where();
-    if (at) {
-      const leapt = Math.hypot(at.x - place.x, at.z - place.z) > subject.half * LEAP;
-      place = { x: at.x, z: at.z };
-      if (leapt) dolly.depart(rig.eye(), { ...place, half: subject.half * rig.pace() }, subject.importance >= NEWS);
+    if (at) keepUp(at);
+    if (!rig.running()) return;
+    holding.held += raw * (dolly.still ? 1 : EN_ROUTE);
+    holding.lost = at ? 0 : holding.lost + raw;
+    if (subject.clan !== null) {
+      company.set(subject.clan, now);
+      latest = subject.clan;
     }
-    if (rig.running()) {
-      holding.held += raw * (dolly.arrived ? 1 : EN_ROUTE);
-      holding.lost = at ? 0 : holding.lost + raw;
-      if (subject.clan !== null) {
-        company.set(subject.clan, now);
-        latest = subject.clan;
-      }
-    }
-    const { most, drift } = MANNERS[subject.kind];
-    const share = Math.min(1, held / most);
-    return { ...place, half: subject.half * rig.pace() * (1 + (drift - 1) * share * share * (3 - 2 * share)) };
   };
 
   return {
@@ -144,16 +165,16 @@ export function createDirector(rig: Rig) {
       if (rig.running()) now += raw;
       if (!rig.free()) {
         leave();
-        returning = true;
         return;
       }
       glance -= raw;
+      rested += raw;
       if (!holding || (glance <= 0 && rig.running())) {
         glance = GLANCE;
         look(scout);
       }
-      const view = frame(raw);
-      if (view) rig.film(dolly.step(raw, view));
+      attend(raw);
+      if (holding) rig.film(dolly.step(raw));
     },
   };
 }

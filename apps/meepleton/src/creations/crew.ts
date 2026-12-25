@@ -169,8 +169,8 @@ export function* toil(realm: Realm, m: Meeple, yard: Yard, chore: Chore): Routin
     realm.setTool(m, null);
     if (m.carry === 'stone' || m.carry === 'crystal') realm.setCarry(m, null);
     if (stone > 0 || crystal > 0) realm.within(clan, () => {
-      realm.stock.stone += stone;
-      realm.stock.crystal += crystal;
+      realm.stock.stone += Math.floor(stone);
+      realm.stock.crystal += Math.floor(crystal);
       realm.updPile();
     });
   }

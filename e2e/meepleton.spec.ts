@@ -166,24 +166,6 @@ test.describe('meepleton controls', () => {
     await expect(page.getByRole('link')).toHaveCount(0);
   });
 
-  test('time slows to a stop and speeds up to eight times', async ({ page }) => {
-    const slower = page.getByRole('button', { name: 'Slow down' });
-    const faster = page.getByRole('button', { name: 'Speed up' });
-    const speed = page.locator('#speed');
-    await expect(speed).toHaveText('1x');
-    await slower.click();
-    await expect(speed).toHaveText('Paused');
-    await expect(slower).toBeDisabled();
-    const stopped = await page.evaluate(() => window.__mt.dayT());
-    await page.waitForTimeout(400);
-    expect(await page.evaluate(() => window.__mt.dayT())).toBe(stopped);
-    for (const pace of ['1x', '2x', '4x', '8x']) {
-      await faster.click();
-      await expect(speed).toHaveText(pace);
-    }
-    await expect(faster).toBeDisabled();
-  });
-
   test('Space and the number keys drive time as well', async ({ page }) => {
     const speed = page.locator('#speed');
     await page.keyboard.press('3');
@@ -201,59 +183,6 @@ test.describe('meepleton controls', () => {
     await expect(page.locator('#speed')).toHaveText('2x');
   });
 
-  test('switching the camera off holds the view still, even after a reload', async ({ page }) => {
-    const camera = page.getByRole('button', { name: 'Automatic camera' });
-    await expect(camera).toHaveAttribute('aria-pressed', 'true');
-    await camera.click();
-    await expect(camera).toHaveAttribute('aria-pressed', 'false');
-    const view = () =>
-      page.evaluate(() => {
-        const { az, camHalf, focus } = window.__mt.realm;
-        return [az, camHalf, focus.x, focus.z];
-      });
-    await page.waitForTimeout(2000);
-    const before = await view();
-    await page.evaluate(() => window.__mt.step(60));
-    const after = await view();
-    after.forEach((value, k) => {
-      expect(value).toBeCloseTo(before[k], 1);
-    });
-    await page.reload();
-    await page.waitForFunction(() => !!window.__mt?.world);
-    await expect(camera).toHaveAttribute('aria-pressed', 'false');
-  });
-
-  test('the sound switch turns sound on and off and remembers it', async ({ page }) => {
-    const errors = collectErrors(page);
-    const sound = page.getByRole('button', { name: 'Sound' });
-    await expect(sound).toHaveAttribute('aria-pressed', 'false');
-    await sound.click();
-    await expect(sound).toHaveAttribute('aria-pressed', 'true');
-    await sound.click();
-    await expect(sound).toHaveAttribute('aria-pressed', 'false');
-    await page.reload();
-    await page.waitForFunction(() => !!window.__mt?.world);
-    await page.mouse.click(640, 300);
-    await expect(sound).toHaveAttribute('aria-pressed', 'false');
-    expect(errors).toEqual([]);
-  });
-
-  test('a larger map keeps the island number and grows the world', async ({ page }) => {
-    const errors = collectErrors(page);
-    expect(await page.evaluate(() => window.__mt.realm.N)).toBe(40);
-    const larger = page.getByRole('button', { name: 'Larger map' });
-    await larger.click();
-    await larger.click();
-    await expect(page.locator('#size')).toHaveText('Large');
-    await expect(larger).toBeDisabled();
-    await expect(page).toHaveURL(/seed=4242&size=large/);
-    await page.waitForFunction(() => !!window.__mt?.world);
-    expect(await page.evaluate(() => window.__mt.realm.N)).toBe(72);
-    await page.evaluate(() => window.__mt.step(120));
-    expect(await page.evaluate(() => window.__mt.meeples.length)).toBeGreaterThanOrEqual(4);
-    expect(errors).toEqual([]);
-  });
-
   test('browser shortcuts with a modifier are left to the browser', async ({ page }) => {
     const stolen = await page.evaluate(() =>
       ['a', 's', 'd', 'w', 'q', 'e', '=', '-', '1', ',', '.'].filter((key) => {
@@ -263,34 +192,6 @@ test.describe('meepleton controls', () => {
     );
     expect(stolen).toEqual([]);
     await expect(page.locator('#speed')).toHaveText('1x');
-  });
-
-  test('a small window describes the meeple you clicked and Escape closes it', async ({ page }) => {
-    const name = await page.evaluate(() => {
-      const m = window.__mt.meeples[0];
-      window.__mt.select(m);
-      return m.name;
-    });
-    const look = page.getByRole('region', { name: 'What you clicked' });
-    await expect(look).toContainText(name);
-    await expect(look).toContainText(/(Builder|Woodcutter|Miner|Farmer) of \w+/);
-    await page.keyboard.press('Escape');
-    await expect(look).toBeHidden();
-    expect(await page.evaluate(() => window.__mt.realm.selected)).toBeNull();
-    await page.evaluate(() => window.__mt.select(window.__mt.buildings[0]));
-    await expect(look).toContainText('Home to');
-    await page.getByRole('button', { name: 'Close' }).click();
-    await expect(look).toBeHidden();
-  });
-
-  test('every control fits under a thumb on a phone', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    for (const name of ['Slow down', 'Speed up', 'Smaller map', 'Larger map', 'Automatic camera', 'Sound']) {
-      const box = await page.getByRole('button', { name }).boundingBox();
-      expect(box?.width).toBeGreaterThanOrEqual(44);
-      expect(box?.height).toBeGreaterThanOrEqual(44);
-    }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 });
 

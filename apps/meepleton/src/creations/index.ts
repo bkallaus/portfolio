@@ -1,6 +1,6 @@
 import { openKit } from '../beasts/kit.ts';
 import type { Undertaking } from '../clans/creations.ts';
-import type { Actor, Combatant, GreatWorks, Herald, Stage } from '../contracts.ts';
+import type { Actor, GreatWorks, Herald, Stage } from '../contracts.ts';
 import type { Clan, Meeple, Realm } from '../realm.ts';
 import { type Cargo, openCargo } from './cargo.ts';
 import { toil } from './crew.ts';
@@ -10,11 +10,9 @@ import { beginWork, foundSite, harmSite, RADIUS, type Site } from './site.ts';
 import { choosePit, chooseSite, type Land, type Plot } from './siting.ts';
 import { rouse } from './sortie.ts';
 
-export type Creations = GreatWorks & { readonly abroad: readonly Combatant[] };
-
 const SURVEY = 4, CALL = 1.4, WORKING = new Set(['work', 'evening', 'dawn']), SPAN = 14;
 
-export function createGreatWorks(realm: Realm, stage: Stage, herald: Herald): Creations {
+export function createGreatWorks(realm: Realm, stage: Stage, herald: Herald): GreatWorks {
   const works = new Map<Clan, Undertaking>(realm.clans.map((clan) => [clan, beginWork(clan)])), sites = new Map<Clan, Site>(), arena = openArena(), kit = openKit(realm);
   const cargo: Cargo = openCargo(realm, kit), dragging: Meeple[] = [], bearing: Meeple[] = [];
   let survey = 1, call = 0;

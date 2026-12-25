@@ -27,6 +27,7 @@ type Hooks = {
 declare global {
   interface Window {
     __MEEPLE_FAST?: number;
+    __MEEPLE_DRAW_EVERY?: number;
     __mt: Hooks;
   }
 }
@@ -54,6 +55,7 @@ function collectErrors(page: Page) {
 async function open(page: Page, query = '?seed=4242') {
   await page.addInitScript(() => {
     window.__MEEPLE_FAST = 1;
+    window.__MEEPLE_DRAW_EVERY = 120;
   });
   await serveThree(page);
   await page.goto(`/meepleton/${query}`);

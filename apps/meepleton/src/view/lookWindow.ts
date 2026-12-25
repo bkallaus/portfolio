@@ -48,6 +48,7 @@ export function openLookWindow(realm: Realm, souls: Pick<Souls, 'epithet' | 'nat
     return describeMeeple(selected, {
       epithet: souls.epithet(selected),
       nature: souls.nature(selected),
+      figure: realm.avatars?.title(selected) ?? '',
       day: realm.day,
       children: realm.meeples.filter((m) => m.parents?.includes(selected)).length,
     });

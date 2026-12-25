@@ -1,4 +1,6 @@
 import type * as Three from 'three';
+import { BASE } from '../figures/index.ts';
+import { onEdge } from '../figures/stance.ts';
 import type { Clan, Meeple, Point, Routine } from '../realm.ts';
 import { type Plot, plotAt } from './churchyard.ts';
 import { type Field, gap, spareHands } from './field.ts';
@@ -14,6 +16,7 @@ type Body = { m: Meeple; plot: Plot; clan: Clan; x: number; z: number; face: num
 type Yard = { corner: Point; away: number; dug: number };
 
 const MOST = 320;
+const FLAT = 1.7;
 const REST = 12;
 const UNCLAIMED = 75;
 const FAR = 17;
@@ -104,7 +107,6 @@ export function createGraves(field: Field): Graves {
     if (at < 0) return;
     bodies.splice(at, 1);
     scene.remove(body.m.g);
-    body.m.g.traverse((shape) => (shape as Three.Mesh).isMesh && (shape as Three.Mesh).geometry.dispose());
   }
 
   function reserve(m: Meeple): Plot {
@@ -239,10 +241,10 @@ export function createGraves(field: Field): Graves {
         } else {
           g.position.set(body.x, 0, body.z);
           g.rotation.y += (body.face - g.rotation.y) * Math.min(1, dt * 6);
-          b.rotation.x = -1.5 * fallen * fallen;
-          b.rotation.z = 0.12;
+          b.rotation.set(-FLAT * fallen * fallen, 0, 0);
         }
-        b.position.set(0, 0.1 * fallen, 0.3 * fallen);
+        const rest = onEdge({ lean: b.rotation.x, tilt: 0 }, BASE);
+        b.position.set(rest.x, rest.y, rest.z);
       }
     },
   };

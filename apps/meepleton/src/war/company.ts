@@ -1069,7 +1069,7 @@ export function createCompanies(field: Field, onOver: (company: Company) => void
           const bearing = f.torch || (dark && k % 2 === 1 && f.rank !== 'bow' && !f.home);
           const own = f.torch;
           f.torch = bearing;
-          field.armoury.show(f, now);
+          field.armoury.show(f);
           f.torch = own;
           const height = f.perch ? f.perch.height : 0;
           if (height) f.m.g.position.y = height;

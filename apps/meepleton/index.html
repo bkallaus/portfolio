@@ -114,7 +114,7 @@ const sizeAt = (() => {
   return Math.max(0, SIZES.findIndex(([name]) => name.toLowerCase() === asked));
 })();
 const N = SIZES[sizeAt][1], HALF = N / 2, CLANS = [2, 3, 4][sizeAt], MAXPOP = [44, 40, 36][sizeAt], TPX = 8, WIDE = N / 40, AREA = WIDE * WIDE;
-const SPEED = hookNum(window.__MEEPLE_FAST, 64) || 1;
+const SPEED = hookNum(window.__MEEPLE_FAST, 64) || 1, DRAW_EVERY = hookNum(window.__MEEPLE_DRAW_EVERY, 1000) || 1; let undrawn = 0;
 const SEED = (() => {
   const q = new URLSearchParams(location.search).get('seed');
   if (q && /^\d{1,9}$/.test(q)) return Number(q);
@@ -1989,7 +1989,7 @@ function animMeeple(m, dt) {
     if (worn !== treadQ[bk]) { treadQ[bk] = worn; drawTile(bk % N, Math.floor(bk / N)); gtex.needsUpdate = true; }
   }
   if (realm.avatars) realm.avatars.pose(m, dt); else m.b.scale.setScalar(grown);
-  for (let k = m.emotes.length - 1; k >= 0; k--) { const e = m.emotes[k]; e.s.position.y = 0.98 * grown + 0.12; if (!updEmoteSprite(e, dt)) { dropSprite(e.s); m.emotes.splice(k, 1); } }
+  for (let k = m.emotes.length - 1; k >= 0; k--) { const e = m.emotes[k]; e.s.position.y = 1.06 * grown + 0.16; if (!updEmoteSprite(e, dt)) { dropSprite(e.s); m.emotes.splice(k, 1); } }
 }
 
 const DAY = 160, SEASON_DAYS = 3; let clock = DAY * 0.3, dayN = 1;
@@ -5017,7 +5017,7 @@ function tick(now) {
   const dt = raw * SPEED * simSpeed, steps = Math.max(1, Math.ceil(dt / 0.05)), sdt = dt / steps;
   for (let s = 0; s < steps; s++) simStep(sdt, now);
   animateWorld(dt, raw, now);
-  if (!contextLost) glow.draw();
+  if (!contextLost && ++undrawn >= DRAW_EVERY) { undrawn = 0; glow.draw(); }
 }
 function animateWorld(dt, raw, now) {
   each(() => { for (const m of meeples) animMeeple(m, dt); });

@@ -2,7 +2,7 @@ import type { Point } from '../realm.ts';
 
 export type View = Point & { half: number };
 
-const PAN = 0.3;
+const PAN = 0.45;
 const ZOOM = 0.25;
 const SHORTEST = 3;
 const STEEPEST = 1.875;
@@ -35,10 +35,6 @@ export function createDolly() {
   return {
     get still() {
       return !glide;
-    },
-    rest(view: View): void {
-      glide = null;
-      last = { ...view };
     },
     depart(eye: View, target: View): number {
       glide = plotGlide({ ...eye }, { ...target });

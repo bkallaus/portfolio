@@ -9,7 +9,7 @@ import type { Subject } from './shots.ts';
 
 const TAKE = 0.6;
 const HASTE = 0.36;
-const FEAST_HALF = 5.2;
+const FEAST_HALF = 8;
 const RUIN_HALF = 10;
 const WEDDED_FOR = 20;
 
@@ -19,13 +19,11 @@ export function createSaga(realm: Realm, _souls: Souls, hooks: Hooks): Saga & { 
   const portrait = () => Math.min(1, innerWidth / Math.max(1, innerHeight));
 
   const director = createDirector({
-    across: realm.N,
     eye: () => ({ x: realm.focus.x, z: realm.focus.z, half: realm.camHalf * portrait() }),
     free: () => realm.touring && !realm.selected && !realm.reduced,
     running: () => realm.speed > 0,
     pace: () => Math.max(1, realm.speed) ** HASTE,
     film: ({ x, z, half }) => film(TAKE, half, x, z),
-    cut: ({ x, z, half }) => realm.cut(x, z, half),
   });
 
   realm.cine = (seconds, half, x = 0, z = 0, track = null) => {
@@ -43,7 +41,7 @@ export function createSaga(realm: Realm, _souls: Souls, hooks: Hooks): Saga & { 
   const hearthOf = (clan: Clan): Point => ({ x: realm.wx(clan.i), z: realm.wz(clan.j) });
   const folk = (clan: Clan) => realm.meeples.filter((m) => m.clan === clan).length;
   const hold = (at: Point, half: number) => {
-    const shot: Subject = { key: 'finale', kind: 'feast', clan: null, importance: 999, half, climax: true, where: () => at };
+    const shot: Subject = { key: 'finale', kind: 'feast', importance: 999, half, where: () => at };
     director.insist(shot);
   };
 

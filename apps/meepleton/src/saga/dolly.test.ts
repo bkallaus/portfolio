@@ -26,7 +26,7 @@ describe('a glide', () => {
     expect(glide.at(glide.seconds).half).toBeCloseTo(there.half, 5);
     for (let t = 0; t < glide.seconds; t += FRAME) {
       const [one, two] = [glide.at(t), glide.at(t + FRAME)];
-      expect(Math.hypot(two.x - one.x, two.z - one.z) / one.half / FRAME).toBeLessThan(0.31);
+      expect(Math.hypot(two.x - one.x, two.z - one.z) / one.half / FRAME).toBeLessThan(0.5);
     }
   });
 });
@@ -42,13 +42,5 @@ describe('the dolly', () => {
     const before = { ...eye };
     for (let t = 0; t < 10; t += FRAME) follow(dolly.step(FRAME));
     expect(Math.hypot(eye.x - before.x, eye.z - before.z)).toBeLessThan(0.01);
-  });
-
-  it('rests at once where it is told to', () => {
-    const dolly = createDolly();
-    dolly.depart(here, there);
-    dolly.rest(there);
-    expect(dolly.still).toBe(true);
-    expect(dolly.step(FRAME)).toEqual(there);
   });
 });

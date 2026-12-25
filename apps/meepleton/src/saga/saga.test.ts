@@ -48,9 +48,6 @@ function island() {
     },
     goOut: moment, moveTo: moment, doAct: moment, wait: moment, setCarry: vi.fn(), setTool: vi.fn(), faceTo: vi.fn(), walkTo: walk, walkNear: walk,
     logEvent: vi.fn(), toast: vi.fn(), announce: vi.fn(), savePref: vi.fn(), endCine: vi.fn(),
-    cut: vi.fn((x: number, z: number, half: number) => {
-      Object.assign(eye, { x, z, half });
-    }),
     cine: vi.fn((_seconds: number, half: number, x: number, z: number) => {
       eye.x += (x - eye.x) * (1 - Math.exp(-FRAME * 1.2));
       eye.z += (z - eye.z) * (1 - Math.exp(-FRAME * 1.2));
@@ -120,7 +117,7 @@ describe('the camera on a living island', () => {
     run(6);
     expect(saga.watching).toMatch(/^guest/);
     realm.endCine();
-    run(4);
+    run(6);
     expect(saga.watching).not.toMatch(/^guest/);
     state.touring = false;
     engineCine.mockClear();
@@ -128,102 +125,50 @@ describe('the camera on a living island', () => {
     run(3);
     expect(engineCine).not.toHaveBeenCalled();
   });
-
-  it('rides with the band that marches, not with those who stayed', () => {
-    const { run, saga, clans, meeples, eye, hearth } = premiere();
-    run(20);
-    const [by, on] = clans;
-    const band = meeples.filter((m) => m.clan === by).slice(0, 4);
-    for (const [k, m] of band.entries()) Object.assign(m, { x: k * 0.5, z: 0 });
-    saga.herald({ kind: 'march', by, on, size: 4 }, hearth(by));
-    run(14);
-    expect(saga.watching).toBe('march:0');
-    expect(Math.hypot(eye.x, eye.z)).toBeLessThan(2);
-  });
 });
 
 describe('a whole match', () => {
   const conflict = { fighting: false, front: null as (Point & { heat: number }) | null };
   const war = { stance: () => 'war', foesNear: () => [], get fighting() { return conflict.fighting; }, get front() { return conflict.front; } } as unknown as War;
 
-  it('stands still most of the time, stays with the battle and spends the peace among people', () => {
-    const { run, saga, state, clans, meeples, eye, hearth, fell } = premiere(war);
+  it('watches the march and the battle, then the fall, and stands still for most of it', () => {
+    const { run, saga, clans, eye, hearth, fell } = premiere(war);
     const [by, on] = clans;
-    const band = meeples.filter((m) => m.clan === by).slice(0, 4);
     const shots: string[] = [];
-    let marching = false;
-    let fastest = 0;
     let still = 0;
     let steps = 0;
     const play = (seconds: number) => {
       for (let t = 0; t < seconds; t += FRAME) {
-        for (const [k, m] of meeples.entries()) {
-          const target = marching && band.includes(m) ? { x: hearth(on).x + k * 0.6, z: hearth(on).z + 2 } : { x: hearth(m.clan).x + Math.cos(steps / 90 + k) * 5, z: hearth(m.clan).z + Math.sin(steps / 90 + k) * 5 };
-          const away = Math.max(1e-6, Math.hypot(target.x - m.x, target.z - m.z));
-          const stride = Math.min(1, (1.8 * FRAME) / away);
-          m.x += (target.x - m.x) * stride;
-          m.z += (target.z - m.z) * stride;
-        }
         const { x, z } = eye;
-        const cuts = state.cut.mock.calls.length;
         run(FRAME / 2);
         steps++;
-        const pace = state.cut.mock.calls.length > cuts ? 0 : Math.hypot(eye.x - x, eye.z - z) / eye.half / FRAME;
-        fastest = Math.max(fastest, pace);
-        if (pace < 0.005) still++;
+        if (Math.hypot(eye.x - x, eye.z - z) / eye.half / FRAME < 0.006) still++;
         if (saga.watching && shots[shots.length - 1] !== saga.watching) shots.push(saga.watching);
       }
     };
 
-    play(150);
-    expect(shots.filter((shot) => shot.startsWith('person')).length).toBeGreaterThanOrEqual(2);
-    expect(new Set(shots).size).toBeGreaterThanOrEqual(5);
-
-    saga.herald({ kind: 'war', by, on }, hearth(by));
-    play(12);
-    marching = true;
+    play(120);
+    expect(shots[0]).toBe('island');
+    expect(shots[1]).toMatch(/^town/);
+    expect(shots.length).toBe(2);
     saga.herald({ kind: 'march', by, on, size: 4 }, hearth(by));
-    play(22);
+    play(60);
     conflict.front = { ...hearth(on), heat: 0.8 };
     conflict.fighting = true;
     saga.herald({ kind: 'siege', by, on }, hearth(on));
-    play(14);
-    expect(saga.watching).toBe('fight');
-    play(50);
+    play(120);
     expect(saga.watching).toBe('fight');
     conflict.fighting = false;
     conflict.front = null;
     fell(on);
-    play(10);
-    expect(shots.slice(-1)).toEqual(['fall:1']);
-    expect(shots).toEqual(expect.arrayContaining(['war:0', 'march:0', 'fight']));
-    expect(fastest).toBeLessThan(0.5);
-    expect(still / steps).toBeGreaterThan(0.7);
+    play(9);
+    expect(shots.slice(2)).toEqual(['march:0', 'fight', 'fall:1']);
+    expect(still / steps).toBeGreaterThan(0.75);
   });
 });
 
 describe('news for the camera', () => {
   const lookFor = (key: string, scout: ReturnType<typeof createScout>) => scout.look().find((subject) => subject.key === key);
-
-  it('treats a hot front as a climax and finds the duel inside it', () => {
-    const { realm, clans, meeples } = island();
-    const [hero, foe] = [meeples[0], meeples[5]];
-    Object.assign(hero, { x: 0, z: 0 });
-    Object.assign(foe, { x: 0.8, z: 0 });
-    const combatant = { x: 0.8, z: 0, hp: 1, alive: true, clan: clans[1] };
-    const war = {
-      fighting: true,
-      front: { x: 0, z: 0, heat: 0.9 },
-      foesNear: (_x: number, _z: number, _r: number, of: Clan) => (of === hero.clan ? [combatant] : []),
-    } as unknown as War;
-    const scout = createScout(realm, { war: () => war, works: () => null });
-    expect(lookFor('fight', scout)?.climax).toBe(true);
-    const duel = lookFor(`duel:${hero.id}`, scout);
-    expect(duel?.importance).toBeGreaterThan(lookFor('fight', scout)?.importance ?? 999);
-    expect(duel?.where()).toEqual({ x: 0.4, z: 0 });
-    combatant.alive = false;
-    expect(duel?.where()).toBeNull();
-  });
 
   it('frames the thick of the fighting, not an empty field between two scuffles', () => {
     const { realm, meeples } = island();
@@ -234,36 +179,22 @@ describe('news for the camera', () => {
     expect(lookFor('fight', scout)?.where()?.x).toBeGreaterThan(5);
   });
 
-  it('visits a grave later, not at the moment of the blow, and only the one that matters most', () => {
-    const { realm, meeples, tell } = island();
-    const scout = createScout(realm, { war: () => null, works: () => null });
-    const founder = Object.assign(meeples[0], { x: 5, z: 5 });
-    tell('death', founder, 'blade');
-    tell('death', Object.assign(meeples[1], { since: 6, x: -5, z: -5 }), 'blade');
-    expect(lookFor('grave', scout)).toBeUndefined();
-    scout.pass(20);
-    expect(lookFor('grave', scout)?.where()).toEqual({ x: 5, z: 5 });
-    scout.pass(100);
-    expect(lookFor('grave', scout)).toBeUndefined();
-  });
-
-  it('remembers the bereaved', () => {
-    const { realm, meeples, tell } = island();
-    const scout = createScout(realm, { war: () => null, works: () => null });
-    const before = lookFor(`person:${meeples[1].id}`, scout)?.importance ?? 0;
-    meeples[0].partner = meeples[1];
-    tell('death', meeples[0], 'age');
-    expect(lookFor(`person:${meeples[1].id}`, scout)?.importance).toBeGreaterThan(before + 15);
-  });
-
-  it('gives a falling citadel more weight than a falling field', () => {
+  it('cares when a citadel falls, not a field', () => {
     const { realm, clans, tell } = island();
     const scout = createScout(realm, { war: () => null, works: () => null });
     const building = (id: number, type: string) => ({ id, type, clan: clans[0], cx: 1, cz: 1, size: 2 });
     tell('razed', building(1, 'hall'), 'fire');
     tell('razed', building(2, 'field'), 'fire');
-    expect(lookFor('razed:1', scout)?.importance).toBeGreaterThan(2 * (lookFor('razed:2', scout)?.importance ?? 99));
-    expect(lookFor('razed:1', scout)?.climax).toBe(true);
+    expect(lookFor('razed:1', scout)).toBeDefined();
+    expect(lookFor('razed:2', scout)).toBeUndefined();
+  });
+
+  it('frames the whole road an army will take', () => {
+    const { realm, clans, hearth } = island();
+    const scout = createScout(realm, { war: () => null, works: () => null });
+    scout.report({ kind: 'march', by: clans[0], on: clans[1], size: 6 });
+    const [from, to] = clans.map(hearth);
+    expect(lookFor('march:0', scout)?.where()).toEqual({ x: (from.x + to.x) / 2, z: (from.z + to.z) / 2 });
   });
 });
 

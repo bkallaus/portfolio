@@ -64,7 +64,6 @@ body{margin:0;overflow:hidden;background:var(--night);color:var(--ink);font-fami
 @media (max-width:760px){#dials{gap:4px 10px}.dial button{width:44px;height:44px}.dial output{min-width:58px}#look{left:16px;right:16px;width:auto;bottom:calc(178px + env(safe-area-inset-bottom,0px))}#toast{top:calc(84px + env(safe-area-inset-top,0px))}}
 @media (prefers-reduced-motion:reduce){#toast,#toast.on{transition:none}}
 #omen{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 42%,rgba(52,70,150,.55),rgba(14,8,44,.95) 72%)}
-#dissolve{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
 </style>
 </head>
 <body>
@@ -78,7 +77,6 @@ body{margin:0;overflow:hidden;background:var(--night);color:var(--ink);font-fami
 <canvas id="skyClouds"></canvas>
 <div id="omen"></div>
 <canvas id="view" role="img" aria-label="Meepleton, a fantasy city building itself on a floating shard of a broken realm"></canvas>
-<canvas id="dissolve" aria-hidden="true"></canvas>
 <div id="rays"></div>
 <div id="grade"></div>
 <canvas id="bolt"></canvas>
@@ -4574,18 +4572,10 @@ function updBuildings(dt, now) {
   if (chance(dt * 1.2)) emit(FIRE.x, 0.45, FIRE.z, { n: 1, color: ['#bdb8c4', '#9a96a2'], v: 0.05, vy: [0.3, 0.45], size: 0.09, life: [1.4, 2], grav: 0, grow: 2, spread: 0.03, spin: 1.2 });
 }
 
-let W = Math.max(1, innerWidth), H = Math.max(1, innerHeight), az = Math.PI * 0.25, camHalf = 12, halfGoal = 12, follow = null, cutAway = null, drawnOnce = false;
+let W = Math.max(1, innerWidth), H = Math.max(1, innerHeight), az = Math.PI * 0.25, camHalf = 12, halfGoal = 12, follow = null;
 const camFocus = new V3(0, 0, 0), focusGoal = new V3(0, 0, 0); let autoCam = true;
-const dissolveEl = document.getElementById('dissolve'), widestHalf = () => Math.max(22.5, 30 / (W / H)) * WIDE;
-function dissolveAway() {
-  if (!cutAway) return;
-  const { x, z, half } = cutAway; cutAway = null;
-  if (drawnOnce) {
-    dissolveEl.width = canvasEl.width; dissolveEl.height = canvasEl.height; dissolveEl.getContext('2d').drawImage(canvasEl, 0, 0);
-    dissolveEl.style.transition = 'none'; dissolveEl.style.opacity = 1; void dissolveEl.offsetWidth; dissolveEl.style.transition = 'opacity 1.2s ease'; dissolveEl.style.opacity = 0;
-  }
-  camFocus.set(x, 0.3, z); focusGoal.copy(camFocus); camHalf = halfGoal = Math.min(widestHalf(), half / Math.min(1, W / H));
-}
+const widestHalf = () => Math.max(22.5, 30 / (W / H)) * WIDE;
+camHalf = halfGoal = widestHalf();
 function updCamera(dt, raw = dt) {
   const aspect = W / H, fullHalf = widestHalf(), port = Math.min(1, aspect);
   const manual = manualT > 0 || !autoCam;
@@ -5027,7 +5017,7 @@ function tick(now) {
   const dt = raw * SPEED * simSpeed, steps = Math.max(1, Math.ceil(dt / 0.05)), sdt = dt / steps;
   for (let s = 0; s < steps; s++) simStep(sdt, now);
   animateWorld(dt, raw, now);
-  if (!contextLost) { glow.draw(); dissolveAway(); drawnOnce = true; }
+  if (!contextLost) glow.draw();
 }
 function animateWorld(dt, raw, now) {
   each(() => { for (const m of meeples) animMeeple(m, dt); });
@@ -5118,7 +5108,6 @@ const realm = {
   flash: (x, y, z, color, power) => { flash.color.set(color); flash.position.set(x, y, z); flash.intensity = Math.max(flash.intensity, power); },
   shake: power => { if (!REDUCED && power >= 0.3) shake = Math.max(shake, power * 0.35); }, setPace: v => { simSpeed = v; speedEl.textContent = v ? `${v}x` : 'Paused'; slowerEl.disabled = v === 0; fasterEl.disabled = v === 8; }, setOmen: v => { omen = clamp(v, 0, 1); },
   cine: (seconds, half, x, z, track) => { if (REDUCED || !autoCam) return; if (selected) select(null); manualT = 0; Object.assign(cine, { t: seconds, half, x: x || 0, z: z || 0, track: track || null }); }, endCine: () => { cine.t = 0; },
-  cut: (x, z, half) => { if (!REDUCED && autoCam) cutAway = { x, z, half }; },
   repaintField: updCrops,
   greeting: () => 'wave', greet: () => {}, describers: [],
   on: (kind, fn) => { listeners[kind].push(fn); if (kind === 'meeple') people.forEach(m => fn(m)); },

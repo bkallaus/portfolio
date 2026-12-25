@@ -242,7 +242,6 @@ export type Realm = {
   setPace(speed: 0 | 1 | 2 | 4 | 8): void;
   cine(seconds: number, half: number, x?: number, z?: number, track?: Point | null): void;
   endCine(): void;
-  cut(x: number, z: number, half: number): void;
 
   describers: ((x: number, z: number) => { title: string; note: string; lines: string[]; color: string } | null)[];
   greet: (m: Meeple) => void;
